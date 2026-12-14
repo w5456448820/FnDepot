@@ -81,9 +81,20 @@
           "updated_at": "2026-12-14T16:20:00+08:00",
           "packages": {
             "all": {
-              "download_url": "zjhsql/zjhsql-1.1.1-all.fpk",
+              "download_url": "zjhsql/history/zjhsql-1.1.1-all.fpk",
               "sha256": "602449e5f33b01af2412bc098ee24bbaa17837f48af6e854e1197c5211a299fb",
               "size": 11943358
+            }
+          }
+        },
+        "1.1.2": {
+          "changelog": "界面按上游 id-number-generator V3.2.5 桌面版重做：首页改为双栏卡片布局（左身份证卡、右上企业类三号同卡、右中手机号卡、右下银行卡卡），配色、卡片尺寸与控件位置对齐桌面版；检查更新与数据更新收进顶部按钮与模态面板，页脚改为项目仓库 / 问题反馈（复制链接，不再跳转新标签页）与合规声明。修复身份证标签省市县下拉曾只有「随机」的问题：改为先取 /api/districts 与 /api/meta 再渲染控件，区县按省→市逐级填充。默认值改为「随机」，姓名、民族、签发机关、有效期限、住址等预填示例值并支持回车/失焦规范化。fnOS 入口由 type=url 改为 type=iframe，点击桌面图标在飞牛窗口内打开。数据与接口无变更，1.1.1 可覆盖升级；1.1.1 安装包已归档至 history/。",
+          "updated_at": "2026-12-14T18:45:00+08:00",
+          "packages": {
+            "all": {
+              "download_url": "zjhsql/zjhsql-1.1.2-all.fpk",
+              "sha256": "bad0c42aa1e219f018e683cd47cb693ecea43ed068d288a650e82dbc4acf6d76",
+              "size": 11946101
             }
           }
         }
