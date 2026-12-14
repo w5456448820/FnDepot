@@ -19,9 +19,10 @@
       "icon_url": "zjhsql/icon.png",
       "preview_urls": [
         "zjhsql/previews/preview_1_page.png",
-        "zjhsql/previews/preview_2_generate.png",
-        "zjhsql/previews/preview_3_photo.png",
-        "zjhsql/previews/preview_4_update.png"
+        "zjhsql/previews/preview_2_dropdown.png",
+        "zjhsql/previews/preview_3_generate.png",
+        "zjhsql/previews/preview_4_photo.png",
+        "zjhsql/previews/preview_5_update.png"
       ],
       "maintainer": "w5456448820",
       "maintainer_url": "https://github.com/w5456448820/id-number-generator",
@@ -103,9 +104,20 @@
           "updated_at": "2026-12-14T20:20:00+08:00",
           "packages": {
             "all": {
-              "download_url": "zjhsql/zjhsql-1.1.3-all.fpk",
+              "download_url": "zjhsql/history/zjhsql-1.1.3-all.fpk",
               "sha256": "b5a493695849838eb44cfdef49676be3fc2508ff9cd914ae291a000ded333709",
               "size": 11951401
+            }
+          }
+        },
+        "1.1.4": {
+          "changelog": "修复自定义下拉候选面板位置错乱（用户截图反馈：点击下拉后候选值展示位置不正确）。原实现把候选面板挂在 #stage 下，却用输入框的 offsetLeft / offsetTop 定位，而输入框的 offsetParent 是所在卡片 .card，卡片自身偏移被当成 0，导致面板整体平移了卡片偏移量（实测省份下拉偏左约 176px、偏上约 281px，卡片越高偏差越大）。本版改为按输入框与 #stage 的 getBoundingClientRect 差值定位，并按当前缩放比（stageRect.width / 1308）还原到舞台坐标系；面板宽度按缩放后实际宽度计算，左右越界自动贴边收拢，下方空间不足时改为向上弹出（阈值改用舞台真实高度，不再写死 700）。已在 1600x1000 / 1400x900 / 1100x620 / 1024x600 / 900x520 五种视口下验证：常规下拉水平偏差 0、垂直偏差 +1px，贴底下拉自动向上弹出，面板始终不越出舞台；覆盖身份证、企业、手机号、银行等 10 个省市县与日期 / 性别下拉。生成算法、校验位规则、接口与内置数据均无变更，1.1.3 可覆盖升级；1.1.3 安装包已归档至 history/，预览图按 1.1.4 界面重拍并新增下拉候选面板截图。",
+          "updated_at": "2026-12-14T20:55:00+08:00",
+          "packages": {
+            "all": {
+              "download_url": "zjhsql/zjhsql-1.1.4-all.fpk",
+              "sha256": "8d4eb4295aa6bbf892d93f0dcdcbb2bfd15c424ad9d737ba4309b89c9ffddf64",
+              "size": 11951828
             }
           }
         }
