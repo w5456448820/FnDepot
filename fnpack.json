@@ -9,7 +9,7 @@
   "apps": {
     "zjhsql": {
       "display_name": "证件号生成器",
-      "desc": "生成统一社会信用代码、营业执照注册号、组织机构代码、居民身份证号码、手机号码与银行卡号，支持 GB/T 2260 三级行政区划联动以及 GB 32100 / GB 11643 / ISO 7064 / Luhn 校验位计算。默认端口 23180。所有号码均为随机虚构，仅供软件开发测试、系统联调与数据脱敏演示使用。",
+      "desc": "生成统一社会信用代码、营业执照注册号、组织机构代码、居民身份证号码、手机号码与银行卡号，支持 GB/T 2260 三级行政区划联动以及 GB 32100 / GB 11643 / ISO 7064 / Luhn 校验位计算；内置居民身份证件照生成（彩色 / 黑白、自动抠图、JPEG / PNG）与行政区划、银行 BIN、手机号段、民族代码四类数据联网更新，离线亦可用。默认端口 23180。所有号码均为随机虚构，仅供软件开发测试、系统联调与数据脱敏演示使用。",
       "platform": [
         "all"
       ],
@@ -19,7 +19,9 @@
       "icon_url": "zjhsql/icon.png",
       "preview_urls": [
         "zjhsql/previews/preview_1_page.png",
-        "zjhsql/previews/preview_2_generate.png"
+        "zjhsql/previews/preview_2_generate.png",
+        "zjhsql/previews/preview_3_photo.png",
+        "zjhsql/previews/preview_4_update.png"
       ],
       "maintainer": "w5456448820",
       "maintainer_url": "https://github.com/w5456448820/id-number-generator",
@@ -57,9 +59,20 @@
           "updated_at": "2026-12-14T12:06:39+08:00",
           "packages": {
             "all": {
-              "download_url": "zjhsql/zjhsql-1.0.2-all.fpk",
+              "download_url": "zjhsql/history/zjhsql-1.0.2-all.fpk",
               "sha256": "5eb9fd9b0ea56cd385c150b6a9223c872811958d87cf72f8e6a4f049f98eb5d2",
               "size": 241632
+            }
+          }
+        },
+        "1.1.0": {
+          "changelog": "证件照与数据联网更新从桌面版移植进网页版：新增证件照标签，填写姓名 / 性别 / 民族 / 出生日期 / 住址 / 身份证号 / 签发机关 / 有效期 并可选上传头像后生成 2480x3508 居民身份证扫描件模板（彩色、黑白或两者），支持自动抠图与容差调节，输出 JPEG / PNG；新增数据与更新标签，行政区划、银行 BIN、手机号段、民族代码四类数据支持联网更新与状态查看、失败自动回滚、一键恢复内置；随包内置 Pillow（x86_64 cp311 / cp312），系统无 Pillow 时自动启用，证件照功能无需额外依赖即可用；桌面版 Tkinter 界面由浏览器 Web 界面替代，功能等同。新增接口 GET /api/photo/status、POST /api/photo、GET /api/data/status、POST /api/data/update、POST /api/data/reset、GET /api/update/check；1.0.2 安装包归档至 history/，可直接覆盖升级。",
+          "updated_at": "2026-12-14T16:05:00+08:00",
+          "packages": {
+            "all": {
+              "download_url": "zjhsql/zjhsql-1.1.0-all.fpk",
+              "sha256": "db904100ae9c4c02e8f54ffec964bc7a2ecfa3abc902d1a0471b0ce550e2e55d",
+              "size": 11829645
             }
           }
         }

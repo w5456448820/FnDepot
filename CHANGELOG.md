@@ -2,6 +2,28 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 SemVer。
 
+## [1.1.0] - 2026-12-14
+
+### 新增
+
+- 移植上游 [id-number-generator](https://github.com/w5456448820/id-number-generator) V3.2.5 桌面版的**证件照生成**：新增「证件照」标签，填写姓名、性别、民族、出生日期、住址、公民身份号码、签发机关、有效期限并可上传头像，生成 2480x3508 居民身份证扫描件模板图，支持彩色 / 黑白 / 两者、自动抠图与容差调节（10~150）、JPEG / PNG 输出，预览区可单张下载。
+- 移植上游桌面版的**四类数据联网更新**：新增「数据与更新」标签，行政区划（pca-code）、银行 BIN（banks）、手机号段（phonearea）、民族代码（nations）支持立即联网更新、刷新状态、恢复内置数据；更新写入应用数据目录，失败自动回滚，内置数据始终可用。
+- 新增接口 `GET /api/photo/status`、`POST /api/photo`、`GET /api/data/status`、`POST /api/data/update`、`POST /api/data/reset`、`GET /api/update/check`；`GET /api/health` 增加 `photo_source` 字段反映 Pillow 来源。
+- 包内新增 `app/server/vendor`（x86_64 预编译 Pillow cp311 / cp312 解压副本）与 `server/pylib.py`：优先使用系统 Pillow，缺失时按 Python ABI 自动加载包内副本并写入 `sys.path`，证件照功能无需 fnOS 侧安装任何依赖。
+
+### 变更
+
+- 版本号由 1.0.2 递增至 1.1.0（包内 `manifest.version` 与 `idgen.PKG_VERSION` 同步），`manifest.desc` 与源索引 `apps.zjhsql.desc` 更新为含证件照与数据更新的描述。
+- 前端由六标签扩展为八标签单页（新增「证件照」「数据与更新」），既有六类号码生成功能与参数保持不变。
+- 上游桌面版 Tkinter 界面不进入本包，改由浏览器 Web 界面承载同等功能；1.0.2 及更早版本中「剥离 Tkinter、证件照与联网更新」的表述自本版本起失效。
+- 1.0.2 安装包归档至 `zjhsql/history/`，`download_url` 同步指向归档路径，包内容与哈希未变；可直接覆盖升级。
+- 预览图更新为 1.1.0 八标签界面实拍，新增证件照页与数据更新页两张。
+
+### 已知限制
+
+- 包内 Pillow 副本仅提供 x86_64 版本，arm 设备需系统自带 Pillow 方可使用证件照功能；号码生成与数据更新功能在两类架构上均可用。
+- 证件照页未填写签发机关与有效期限时，模板对应位置留空。
+
 ## [1.0.2] - 2026-12-14
 
 ### 新增
