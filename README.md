@@ -15,13 +15,13 @@
 
 | 应用 | 应用标识 | 最新版本 | 架构 | 服务端口 | 源码 | 测试状态 | 说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 证件号生成器 | `zjhsql` | 1.1.0 | all（x86_64 全功能 / arm 需系统 Pillow） | 23180 | [id-number-generator](https://github.com/w5456448820/id-number-generator) | 包结构校验：通过<br>算法与接口验证：通过<br>浏览器端功能验证：通过<br>证件照与数据更新验证：通过<br>fnOS 实机安装：1.0.1 X86 通过，1.1.0 待验证 | 生成统一社会信用代码、营业执照注册号、组织机构代码、居民身份证号码、手机号码与银行卡号，支持 GB/T 2260 三级行政区划联动与 GB 32100 / GB 11643 / ISO 7064 / Luhn 校验位计算；内置居民身份证件照生成（彩色 / 黑白、自动抠图、JPEG / PNG）与行政区划 / 银行 BIN / 手机号段 / 民族代码四类数据联网更新 |
+| 证件号生成器 | `zjhsql` | 1.1.1 | all（x86_64 全功能 / arm 需系统 Pillow） | 23180 | [id-number-generator](https://github.com/w5456448820/id-number-generator) | 包结构校验：通过<br>算法与接口验证：通过<br>浏览器端功能验证：通过<br>证件照与数据更新验证：通过<br>fnOS 实机安装：1.0.1 X86 通过；1.1.0 X86 安装通过，证件照因包内缺 libxcb 不可用（1.1.1 修复） | 生成统一社会信用代码、营业执照注册号、组织机构代码、居民身份证号码、手机号码与银行卡号，支持 GB/T 2260 三级行政区划联动与 GB 32100 / GB 11643 / ISO 7064 / Luhn 校验位计算；内置居民身份证件照生成（彩色 / 黑白、自动抠图、JPEG / PNG）与行政区划 / 银行 BIN / 手机号段 / 民族代码四类数据联网更新 |
 
 - 应用标识即 `appname`，需与安装包 `manifest` 中的 `appname` 完全一致（区分大小写）。
 - 源码含 `manifest`、`app/server`（生成算法与内置 http 服务）、`app/www`（单页前端）、`cmd` 生命周期脚本；1.1.0 起 `app/server` 另含证件照与数据更新模块，并在 `app/server/vendor` 内置 x86_64 预编译 Pillow 副本。
 - 1.0.2 起，`app/server/idgen.py` 的算法、校验位规则与 `pca-code.json` / `banks.json` / `phonearea.json` / `nations.json` 数据均抽取自上游 [id-number-generator](https://github.com/w5456448820/id-number-generator) V3.2.5 源码（同源同版本），并新增 Web 服务层与 `generate()` / `districts_payload()` / `meta_payload()` 接口封装。
 - 1.1.0 起，上游桌面版的**证件照生成**与**四类数据联网更新**已一并移植进网页版：证件照按 2480x3508 居民身份证扫描件模板渲染（彩色 / 黑白、自动抠图、容差可调、JPEG / PNG），数据更新支持检查、写副本、失败回滚与恢复内置。**上游的 Tkinter 桌面界面不再保留**，改由浏览器 Web 界面承载同等功能（安装后在 fnOS 桌面点击图标即打开该页面）。
-- 证件照依赖 Pillow：包内已内置 x86_64 版 cp311 / cp312 Wheel 解压副本，系统无 Pillow 时自动加载；arm 设备若系统未提供 Pillow，证件照功能不可用，其余号码生成与数据更新功能不受影响。
+- 证件照依赖 Pillow：包内已内置 x86_64 版 cp311 / cp312 Wheel 解压副本，系统无 Pillow 时自动加载；该副本须自带 `pillow.libs` 下的全部 `DT_NEEDED` 依赖（含 Pillow 13 硬依赖的 `libxcb` 及其 `libXau`，缺失会导致导入失败），打包流程已内置 ELF 依赖自检；arm 设备若系统未提供 Pillow，证件照功能不可用，其余号码生成与数据更新功能不受影响。
 
 所有号码均为随机虚构，仅供软件开发测试、系统联调与数据脱敏演示使用。
 
@@ -36,7 +36,8 @@
 
 | 版本 | 发布日期 | 状态 | 变更摘要 |
 | --- | --- | --- | --- |
-| 1.1.0 | 2026-12-14 | 当前 | 移植上游桌面版的证件照生成（2480x3508、彩色/黑白、自动抠图、JPEG/PNG）与四类数据联网更新（状态查看、失败回滚、恢复内置）；包内内置 x86_64 Pillow，无需系统依赖；Tkinter 界面由 Web 界面替代。可覆盖升级 |
+| 1.1.1 | 2026-12-14 | 当前 | 修复 1.1.0 在 fnOS 实机上证件照不可用（包内 Pillow 缺 `libxcb` / `libXau`，报 `cannot open shared object file`），补齐两库并新增打包前 ELF 依赖自检；功能与接口无变更，可覆盖升级 |
+| 1.1.0 | 2026-12-14 | 历史归档 | 移植上游桌面版的证件照生成（2480x3508、彩色/黑白、自动抠图、JPEG/PNG）与四类数据联网更新（状态查看、失败回滚、恢复内置）；包内内置 x86_64 Pillow，无需系统依赖；Tkinter 界面由 Web 界面替代。可覆盖升级 |
 | 1.0.2 | 2026-12-14 | 历史归档 | 内核跟随上游 id-number-generator V3.2.5 重写，新增手机号码与银行卡号，共六类号码；新增 `/api/meta` 元数据接口与完整生成参数（三级区划、生日性别、机构代码带/不带横线、手机号运营商、银行与卡类型）；前端改为六标签单页界面 |
 | 1.0.1 | 2026-11-20 | 历史归档 | 修复重装后图标显示异常（包内图标恢复为应用原始 256x256 图标），功能无变更，可覆盖升级 |
 | 1.0.0 | 2026-11-20 | 历史归档 | 首个版本；x86 / arm 双包合并为 platform=all 单包。已知问题：包内图标取自 arm 包，重装后图标异常 |
@@ -51,7 +52,7 @@
 ├── CHANGELOG.md                      # 变更记录
 ├── README.md
 └── zjhsql/                           # 应用目录：证件号生成器
-    ├── zjhsql-1.1.0-all.fpk          # 当前版本
+    ├── zjhsql-1.1.1-all.fpk          # 当前版本
     ├── icon.png
     ├── previews/
     │   ├── preview_1_page.png
@@ -59,6 +60,7 @@
     │   ├── preview_3_photo.png
     │   └── preview_4_update.png
     └── history/                      # 历史版本归档
+        ├── zjhsql-1.1.0-all.fpk
         ├── zjhsql-1.0.2-all.fpk
         ├── zjhsql-1.0.1-all.fpk
         ├── zjhsql-1.0.0-all.fpk
@@ -72,14 +74,15 @@
 
 | 文件 | 版本 | 架构 | 大小（Bytes） | SHA256 |
 | --- | --- | --- | --- | --- |
-| `zjhsql/zjhsql-1.1.0-all.fpk` | 1.1.0 | all | 11829645 | `db904100ae9c4c02e8f54ffec964bc7a2ecfa3abc902d1a0471b0ce550e2e55d` |
+| `zjhsql/zjhsql-1.1.1-all.fpk` | 1.1.1 | all | 11943358 | `602449e5f33b01af2412bc098ee24bbaa17837f48af6e854e1197c5211a299fb` |
+| `zjhsql/history/zjhsql-1.1.0-all.fpk` | 1.1.0 | all | 11829645 | `db904100ae9c4c02e8f54ffec964bc7a2ecfa3abc902d1a0471b0ce550e2e55d` |
 | `zjhsql/history/zjhsql-1.0.2-all.fpk` | 1.0.2 | all | 241632 | `5eb9fd9b0ea56cd385c150b6a9223c872811958d87cf72f8e6a4f049f98eb5d2` |
 | `zjhsql/history/zjhsql-1.0.1-all.fpk` | 1.0.1 | all | 90552 | `0658741b7358290b6d1dec2564cfadecbca3f0114892338ccfcd14005be5b21c` |
 | `zjhsql/history/zjhsql-1.0.0-all.fpk` | 1.0.0 | all | 57466 | `b5211dce5c5f8d7e473b5680252495db4910fb8441cdd615c180356a54731430` |
 | `zjhsql/history/zjhsql-1.0.0-x86.fpk` | 1.0.0 | x86 | 90588 | `6ac02f19dd93cf977bf22c7f9751cb8a146658043aebac381de75103975d0b89` |
 | `zjhsql/history/zjhsql-1.0.0-arm.fpk` | 1.0.0 | arm | 58162 | `6a945e6af85ddf81ff0d013713d54bc483e2469aa43df5691b681103db7a2b82` |
 
-1.0.x 各版本包内仅含 shell 生命周期脚本、Python 标准库服务端与静态前端资源，不含架构相关二进制，x86 与 arm 设备通用。1.1.0 起为实现证件照功能，包内新增 `app/server/vendor` 下的 x86_64 预编译 Pillow 扩展（cp311 / cp312）：x86_64 设备开箱即用；arm 设备需系统自带 Pillow 才有证件照功能，其余功能不受影响。仍按 `platform=all` 单包分发。x86 / arm 两个单包为 1.0.0 合并前形态，仅作历史存档。
+1.0.x 各版本包内仅含 shell 生命周期脚本、Python 标准库服务端与静态前端资源，不含架构相关二进制，x86 与 arm 设备通用。1.1.1 起包内该 Pillow 副本补齐 `libxcb` / `libXau`（Pillow 13 的 `_imaging.so` 硬依赖，1.1.0 缺失导致证件照不可用）。1.1.0 起为实现证件照功能，包内新增 `app/server/vendor` 下的 x86_64 预编译 Pillow 扩展（cp311 / cp312）：x86_64 设备开箱即用；arm 设备需系统自带 Pillow 才有证件照功能，其余功能不受影响。仍按 `platform=all` 单包分发。x86 / arm 两个单包为 1.0.0 合并前形态，仅作历史存档。
 
 ## 说明
 

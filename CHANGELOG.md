@@ -2,6 +2,24 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 SemVer。
 
+## [1.1.1] - 2026-12-14
+
+### 修复
+
+- 修复 fnOS 实机安装后证件照页报「证件照模块不可用：libxcb-9065bb12.so.1.1.0: cannot open shared object file: No such file or directory」。根因：Pillow 13 的 `PIL/_imaging.cpython-31x-x86_64-linux-gnu.so` 在 ELF `DT_NEEDED` 中硬依赖 `libxcb`（Linux 截屏支持），而 1.1.0 的包内 Pillow 副本按「xcb 证件照用不到」的错误假设把 `libxcb` 裁剪掉了，导致整份包内 Pillow 导入失败，证件照功能在 x86_64 fnOS 上完全不可用（号码生成与数据更新不受影响，因其不依赖 Pillow）。
+- 补回 `libxcb-9065bb12.so.1.1.0`（228569 B）与它依赖的 `libXau-154567c4.so.6.0.0`（2100545 B）至 `app/server/vendor/cp311/pillow.libs` 与 `app/server/vendor/cp312/pillow.libs`；`_imaging.so` 的 `RPATH` 为 `$ORIGIN/../pillow.libs`，`libxcb` 的 `RPATH` 为 `$ORIGIN`，运行期可直接定位，无需改 `LD_LIBRARY_PATH`。
+
+### 变更
+
+- 版本号由 1.1.0 递增至 1.1.1（包内 `manifest.version` 与 `idgen.PKG_VERSION` 同步）。属修复补丁，功能、接口、数据与前端均无变更。
+- 打包脚本新增 ELF `DT_NEEDED` 依赖自检（`temp/check_elf_deps.py`）：逐架构解析 `vendor/<cpXYZ>` 下全部 `.so` 的动态库依赖，与同目录已带库比对（忽略 glibc / libz 等系统库），缺库即中止打包，防止同类问题复发。
+- `server/pylib.py` 注释更正：Pillow 13 的 xcb 依赖不可裁剪，可裁剪的仅 avif / tiff / openjpeg 插件。
+- 1.1.0 安装包归档至 `zjhsql/history/`，`download_url` 同步指向归档路径，包内容与哈希未变；1.1.0 用户可直接覆盖升级。
+
+### 已知限制
+
+- 沿用 1.1.0：包内 Pillow 副本仅含 x86_64，arm 设备仍需系统自带 Pillow 才有证件照功能。
+
 ## [1.1.0] - 2026-12-14
 
 ### 新增

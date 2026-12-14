@@ -70,9 +70,20 @@
           "updated_at": "2026-12-14T16:05:00+08:00",
           "packages": {
             "all": {
-              "download_url": "zjhsql/zjhsql-1.1.0-all.fpk",
+              "download_url": "zjhsql/history/zjhsql-1.1.0-all.fpk",
               "sha256": "db904100ae9c4c02e8f54ffec964bc7a2ecfa3abc902d1a0471b0ce550e2e55d",
               "size": 11829645
+            }
+          }
+        },
+        "1.1.1": {
+          "changelog": "修复 fnOS 实机证件照不可用：Pillow 13 的 _imaging.so 动态依赖 libxcb，1.1.0 的包内 Pillow 副本按 xcb 用不到裁剪了该库，导致导入失败并提示 libxcb-9065bb12.so.1.1.0: cannot open shared object file。本版补回 libxcb 及其依赖 libXau 至 vendor/cp311、cp312 的 pillow.libs，证件照功能恢复；并在打包流程中加入 ELF 动态依赖自检，缺库即中止打包。功能、接口与数据均无变更，1.1.0 可直接覆盖升级。1.1.0 安装包已归档至 history/。",
+          "updated_at": "2026-12-14T16:20:00+08:00",
+          "packages": {
+            "all": {
+              "download_url": "zjhsql/zjhsql-1.1.1-all.fpk",
+              "sha256": "602449e5f33b01af2412bc098ee24bbaa17837f48af6e854e1197c5211a299fb",
+              "size": 11943358
             }
           }
         }
