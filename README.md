@@ -15,10 +15,11 @@
 
 | 应用 | 应用标识 | 最新版本 | 架构 | 服务端口 | 源码 | 测试状态 | 说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 证件号生成器 | `zjhsql` | 1.0.1 | all（x86 / arm 通用） | 23180 | [id-number-generator](https://github.com/w5456448820/id-number-generator) | 包结构校验：通过<br>接口功能测试：通过<br>fnOS 实机安装：X86通过 | 生成统一社会信用代码、组织机构代码与居民身份证号码，支持 GB/T 2260 三级行政区划联动与 GB 11643 校验位计算 |
+| 证件号生成器 | `zjhsql` | 1.0.2 | all（x86 / arm 通用） | 23180 | [id-number-generator](https://github.com/w5456448820/id-number-generator) | 包结构校验：通过<br>算法与接口验证：通过<br>浏览器端功能验证：通过<br>fnOS 实机安装：1.0.1 X86 通过，1.0.2 待验证 | 生成统一社会信用代码、营业执照注册号、组织机构代码、居民身份证号码、手机号码与银行卡号，支持 GB/T 2260 三级行政区划联动与 GB 32100 / GB 11643 / ISO 7064 / Luhn 校验位计算 |
 
 - 应用标识即 `appname`，需与安装包 `manifest` 中的 `appname` 完全一致（区分大小写）。
 - 源码含 `manifest`、`app/server`（生成算法与内置 http 服务）、`app/www`（单页前端）、`cmd` 生命周期脚本，纯 Python 标准库实现；改版后按其说明重新构建，再将产物更新到本仓库。
+- 1.0.2 起，`app/server/idgen.py` 的算法、校验位规则与 `pca-code.json` / `banks.json` / `phonearea.json` / `nations.json` 数据均抽取自上游 [id-number-generator](https://github.com/w5456448820/id-number-generator) V3.2.5 源码（同源同版本），仅剥离 Tkinter 界面、证件照与联网更新等桌面专属部分，并新增 Web 服务层与 `generate()` / `districts_payload()` / `meta_payload()` 接口封装。
 
 所有号码均为随机虚构，仅供软件开发测试、系统联调与数据脱敏演示使用。
 
@@ -33,7 +34,8 @@
 
 | 版本 | 发布日期 | 状态 | 变更摘要 |
 | --- | --- | --- | --- |
-| 1.0.1 | 2026-11-20 | 当前 | 修复重装后图标显示异常（包内图标恢复为应用原始 256x256 图标），功能无变更，可覆盖升级 |
+| 1.0.2 | 2026-12-14 | 当前 | 内核跟随上游 id-number-generator V3.2.5 重写，新增手机号码与银行卡号，共六类号码；新增 `/api/meta` 元数据接口与完整生成参数（三级区划、生日性别、机构代码带/不带横线、手机号运营商、银行与卡类型）；前端改为六标签单页界面。可覆盖升级 |
+| 1.0.1 | 2026-11-20 | 历史归档 | 修复重装后图标显示异常（包内图标恢复为应用原始 256x256 图标），功能无变更，可覆盖升级 |
 | 1.0.0 | 2026-11-20 | 历史归档 | 首个版本；x86 / arm 双包合并为 platform=all 单包。已知问题：包内图标取自 arm 包，重装后图标异常 |
 
 完整变更记录见 [CHANGELOG.md](CHANGELOG.md)。
@@ -46,12 +48,13 @@
 ├── CHANGELOG.md                      # 变更记录
 ├── README.md
 └── zjhsql/                           # 应用目录：证件号生成器
-    ├── zjhsql-1.0.1-all.fpk          # 当前版本
+    ├── zjhsql-1.0.2-all.fpk          # 当前版本
     ├── icon.png
     ├── previews/
     │   ├── preview_1_page.png
     │   └── preview_2_generate.png
     └── history/                      # 历史版本归档
+        ├── zjhsql-1.0.1-all.fpk
         ├── zjhsql-1.0.0-all.fpk
         ├── zjhsql-1.0.0-x86.fpk      # 合并前 x86 单包（仅存档，未在 releases 登记）
         └── zjhsql-1.0.0-arm.fpk      # 合并前 arm 单包（仅存档，未在 releases 登记）
@@ -63,7 +66,8 @@
 
 | 文件 | 版本 | 架构 | 大小（Bytes） | SHA256 |
 | --- | --- | --- | --- | --- |
-| `zjhsql/zjhsql-1.0.1-all.fpk` | 1.0.1 | all | 90552 | `0658741b7358290b6d1dec2564cfadecbca3f0114892338ccfcd14005be5b21c` |
+| `zjhsql/zjhsql-1.0.2-all.fpk` | 1.0.2 | all | 241632 | `5eb9fd9b0ea56cd385c150b6a9223c872811958d87cf72f8e6a4f049f98eb5d2` |
+| `zjhsql/history/zjhsql-1.0.1-all.fpk` | 1.0.1 | all | 90552 | `0658741b7358290b6d1dec2564cfadecbca3f0114892338ccfcd14005be5b21c` |
 | `zjhsql/history/zjhsql-1.0.0-all.fpk` | 1.0.0 | all | 57466 | `b5211dce5c5f8d7e473b5680252495db4910fb8441cdd615c180356a54731430` |
 | `zjhsql/history/zjhsql-1.0.0-x86.fpk` | 1.0.0 | x86 | 90588 | `6ac02f19dd93cf977bf22c7f9751cb8a146658043aebac381de75103975d0b89` |
 | `zjhsql/history/zjhsql-1.0.0-arm.fpk` | 1.0.0 | arm | 58162 | `6a945e6af85ddf81ff0d013713d54bc483e2469aa43df5691b681103db7a2b82` |
