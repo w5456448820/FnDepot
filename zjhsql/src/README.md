@@ -37,9 +37,15 @@ src/
 
 ## vendor 依赖（已随源码入库）
 
-`server/vendor` 提供 x86_64 的 Pillow 13.0.0 预编译扩展（`cp311` / `cp312`，共 258 个文件、
-约 29.0 MB），使证件照功能在 fnOS 上无需 pip 即可用。该目录**已纳入 Git**，克隆仓库即可直接
-打包，无需额外准备依赖；来源 wheel 版本与文件规模记录在 `VENDOR.md`。
+`server/vendor` 提供 Pillow 13.0.0 预编译扩展（`cp311` / `cp312`，每目录同时含 x86_64 与
+aarch64 两套扩展，共 304 个文件、约 59.8 MB），使证件照功能在 fnOS 上无需 pip 即可用。该目录
+**已纳入 Git**，克隆仓库即可直接打包，无需额外准备依赖；来源 wheel 版本与文件规模记录在
+`VENDOR.md`。
+
+同一 `cpXXX/` 目录内混放两架构是可行的：Pillow 扩展文件名的平台标记（`cpython-311-x86_64-linux-gnu.so`
+与 `cpython-311-aarch64-linux-gnu.so`）不同，CPython 导入时按 `importlib.machinery.EXT_SUFFIX` 只
+匹配当前架构；`pillow.libs/` 内的 hashed 共享库两架构文件名互不相同，且各自 `.so` 的
+`RUNPATH` 均为 `$ORIGIN/../pillow.libs`，因此不会串用。
 
 打包前会强制做依赖自检，确认 cp311 / cp312 的 `.so` 依赖闭合（尤其 `_imaging.so` 对
 `libxcb` / `libXau` 的硬依赖，1.1.0 曾因缺这两个库导致证件照不可用）。单独运行：
@@ -52,12 +58,16 @@ python build/check_elf_deps.py
 
 ### 重新生成 vendor（仅升级 Pillow 或校验时需要）
 
-1. 下载 Pillow 13.0.0 的 manylinux x86_64 wheel：
+1. 下载 Pillow 13.0.0 的 manylinux wheel（每个 Python 版本各 2 个架构）：
    - `pillow-13.0.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`
    - `pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`
-2. 解压 wheel，把其中的 `PIL/` 与 `pillow.libs/` 放到 `server/vendor/<cpXXX>/`，剔除 `.pyc`、
-   `tests` 等非运行必需内容（裁剪后每个 cp 约 14.5 MB）。
-3. 重新运行上面的依赖自检，并打包比对 `zjhsql-1.1.5-all.fpk` 的 SHA256 是否仍与本目录一致。
+   - `pillow-13.0.0-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl`
+   - `pillow-13.0.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl`
+2. 解压 wheel，把其中的 `PIL/` 与 `pillow.libs/` 合并到同一个 `server/vendor/<cpXXX>/`
+   （两架构共存），剔除 `.pyc`、`tests`、`.dist-info` 等非运行必需内容，并去掉
+   `PIL/_avif*.so`、`PIL/_imagingtk*.so` 与对应的 `pillow.libs/libavif*`
+   （裁剪后每个 cp 约 29.9 MB）。
+3. 重新运行上面的依赖自检，并打包记录 `zjhsql-<version>-all.fpk` 的 SHA256。
 
 ## 打包
 
@@ -73,19 +83,19 @@ python build/build_fpk.py -o ../dist            # 指定输出目录（默认 <s
 
 ## 可复现性校验
 
-用本目录源码（含已入库的 `server/vendor`）打包 1.1.5，产物与仓库内发布包
+用本目录源码（含已入库的 `server/vendor`）打包 1.1.6，产物与仓库内发布包
 字节一致：
 
 | 产物 | 大小（Bytes） | SHA256 |
 | --- | --- | --- |
-| `zjhsql-1.1.5-all.fpk` | 11952646 | `70a78c288da39aeae1cf88d2bc452ca8f9933b1b91816a5763206d5cc4a500f8` |
+| `zjhsql-1.1.6-all.fpk` | 20504339 | `88af07dcb9b6f5020a4701088f114c460717ed69402686ad691f3925bafcf0e5` |
 
-即 1.1.5 可完整追溯到本目录源码，构建过程无人工替换文件。
+即 1.1.6 可完整追溯到本目录源码，构建过程无人工替换文件。
 
 ## 架构说明
 
-- 包内 `platform=all` 单包分发。`server/vendor` 仅含 x86_64 的 Pillow 扩展：x86_64 设备
-  开箱即用；arm 设备需系统自带 Pillow 才有证件照功能，其余功能不受影响。
+- 包内 `platform=all` 单包分发。`server/vendor` 同时含 x86_64 与 aarch64 的 Pillow 扩展：
+  两种架构都开箱即用，无需系统自备 Pillow。
 - 已发布版本不可原地覆写：源码或包内容有任何变化，必须递增版本并登记 `fnpack.json`。
 
 ## 合规声明

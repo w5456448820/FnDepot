@@ -13,8 +13,8 @@
 缺库直接中止，避免产出装得上但证件照不可用的包。
 
 注意事项：
-  · server/vendor 不入 Git（见 .gitignore），需按 README 说明从 Pillow 13.0.0
-    manylinux x86_64 wheel 生成后放到 server/vendor/cp311、server/vendor/cp312。
+  · server/vendor 已随源码入库（Pillow 13.0.0，cp311 / cp312，x86_64 + aarch64 双架构），
+    克隆即可打包；升级或补齐时按 README / VENDOR.md 从官方 manylinux wheel 重新生成。
   · 时间戳固定（FIXED_MTIME），同一输入可复现同一包哈希；修改打包逻辑或源码
     内容都会改变哈希，已发布版本不可原地覆写，必须递增版本。
 """

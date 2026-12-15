@@ -5,6 +5,10 @@ Pillow 运行期探测。
 优先使用系统 Python 环境里已安装的 Pillow；若缺失，则把包内
 vendor/<cpXYZ>（多版本 manylinux 副本）加入 sys.path 后再导入。
 
+vendor/<cpXYZ> 内同时含 x86_64 与 aarch64 两套扩展：CPython 按
+importlib.machinery.EXT_SUFFIX 只匹配本机架构的 *.so，pillow.libs 两架构的
+hashed 文件名互不相同且 RUNPATH 均为 $ORIGIN/../pillow.libs，故无需按架构分目录。
+
 注意：Pillow 13 的 PIL/_imaging.so 在 DT_NEEDED 里硬链接了 xcb
 （Linux 截屏支持），因此 vendor 必须同时携带 pillow.libs 下的
 libxcb-*.so.1.1.0 与它依赖的 libXau-*.so.6.0.0，否则 import PIL 会直接失败：

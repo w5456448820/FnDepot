@@ -7,7 +7,12 @@ SRC = os.path.dirname(BASE)
 VENDOR = os.path.join(SRC, "server", "vendor")
 # 可选：Pillow wheel 所在目录（用于打印 wheel 内 libxcb 依赖），可用环境变量覆盖
 WHEELS = os.environ.get("ZJHSLQ_WHEELS") or os.path.join(SRC, "wheels")
-SYS_OK = {"libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2", "librt.so.1", "libz.so.1", "libgcc_s.so.1", "libstdc++.so.6"}
+# 系统自带、任一 glibc 发行版必然存在的库；含两架构的动态链接器（libXau 的 DT_NEEDED）
+SYS_OK = {
+    "libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2", "librt.so.1",
+    "libz.so.1", "libgcc_s.so.1", "libstdc++.so.6",
+    "ld-linux-x86-64.so.2", "ld-linux-aarch64.so.1",
+}
 
 
 def elf_needed(data):

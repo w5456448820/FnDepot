@@ -7,9 +7,29 @@
 ### 新增
 
 - 收录 `zjhsql` 的飞牛 FPK 构建源码：`zjhsql/src/` 含 `manifest`、`cmd`、`config`、`wizard`、`ui`、`www`、`server`（服务端与证件照实现、内置数据、字体素材）与 `build/`（`build_fpk.py` 打包脚本、`check_elf_deps.py` vendor 依赖自检）。
-- 源码可复现发布包：用该源码 + Pillow 13.0.0 x86_64 预编译 `vendor` 打包 1.1.5，产物大小 11952646 Bytes、SHA256 `70a78c28…a500f8`，与仓库内 `zjhsql/zjhsql-1.1.5-all.fpk` 字节一致。
-- `server/vendor`（Pillow 13.0.0 x86_64 预编译扩展，cp311 / cp312 共 258 个文件、约 29 MB）随源码入库，克隆即可打包，无需本地生成；来源 wheel 与规模记录在 `zjhsql/src/VENDOR.md`，`zjhsql/src/README.md` 保留重新生成步骤。打包前仍强制做 ELF `DT_NEEDED` 自检，缺库中止。
-- 安装包本体、`fnpack.json` 登记与各版本哈希均未变更。
+- 源码可复现发布包：用该源码 + 已入库 `vendor` 打包，产物哈希与 `fnpack.json` 登记值一致（1.1.5：11952646 Bytes / SHA256 `70a78c28…a500f8`；1.1.6：20504339 Bytes / SHA256 `88af07dc…cf0e5`）。
+- `server/vendor`（Pillow 13.0.0 预编译扩展，cp311 / cp312，x86_64 + aarch64 双架构共 304 个文件、约 59.8 MB）随源码入库，克隆即可打包，无需本地生成；来源 wheel 与规模记录在 `zjhsql/src/VENDOR.md`，`zjhsql/src/README.md` 保留重新生成步骤。打包前仍强制做 ELF `DT_NEEDED` 自检，缺库中止。
+
+## [1.1.6] - 2026-12-15
+
+### 修复
+
+- arm 设备证件照依赖缺失（1.1.0 起的已知限制：包内 Pillow 副本仅含 x86_64，arm 需系统自备 Pillow 才有证件照功能）。本版把 Pillow 13.0.0 的 aarch64 manylinux wheel 合入 `server/vendor/cp311`、`cp312`，每个目录同时含 x86_64 与 aarch64 两套扩展与 `pillow.libs`，共 304 个文件、约 59.8 MB；arm 设备开箱即用，无需系统 Pillow。
+- 两架构同目录混放不自冲突：扩展文件名带平台标记（`*-x86_64-linux-gnu.so` / `*-aarch64-linux-gnu.so`），CPython 按 `EXT_SUFFIX` 只导入本机架构；两架构 `pillow.libs` 的 hashed 文件名不同，各 `.so` 的 `RUNPATH` 均为 `$ORIGIN/../pillow.libs`。aarch64 侧同样补齐 Pillow 13 硬依赖的 `libxcb`（`libxcb-cbbede0a.so.1.1.0`）与 `libXau`（`libXau-7926f62a.so.6.0.0`）。
+- `build/check_elf_deps.py` 的 `SYS_OK` 补充两架构动态链接器（`ld-linux-x86-64.so.2` / `ld-linux-aarch64.so.1`），避免把 aarch64 的 `libXau` 依赖误判为缺库。
+
+### 验证
+
+- 打包前 ELF 自检：cp311 / cp312 缺失依赖均为空（x86_64 与 aarch64 混合后依赖闭合）。
+- 解包核验 1.1.6 包内 `server/vendor`：304 个文件、59.78 MB，x86_64 与 aarch64 扩展各 12 个，每 cp 目录含两架构 `pillow.libs`。
+- 可复现性：同源码连续两次独立打包产物一致（size 20504339、SHA256 `88af07dcb9b6f5020a4701088f114c460717ed69402686ad691f3925bafcf0e5`、`app.tgz` md5 `b9ffdcbffcc5072768c1f2d22f17206d`）。
+- 未做 arm 实机验证（本机无 arm 设备），arm 侧结论来自 ELF 依赖闭合与 CPython 扩展选择机制。
+
+### 变更
+
+- 版本号由 1.1.5 递增至 1.1.6（包内 `manifest.version` 与 `idgen.PKG_VERSION` 同步）。生成算法、校验位规则、接口与内置数据均无变更，1.1.5 可直接覆盖升级。
+- 1.1.5 安装包归档至 `zjhsql/history/`，`download_url` 同步指向归档路径，包内容与哈希未变。
+- `zjhsql/src/README.md`、`zjhsql/src/VENDOR.md`、`build/build_fpk.py` 与 `server/pylib.py` 的注释与说明改为双架构口径。
 
 ## [1.1.5] - 2026-12-15
 

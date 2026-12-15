@@ -126,9 +126,20 @@
           "updated_at": "2026-12-15T10:00:00+08:00",
           "packages": {
             "all": {
-              "download_url": "zjhsql/zjhsql-1.1.5-all.fpk",
+              "download_url": "zjhsql/history/zjhsql-1.1.5-all.fpk",
               "sha256": "70a78c288da39aeae1cf88d2bc452ca8f9933b1b91816a5763206d5cc4a500f8",
               "size": 11952646
+            }
+          }
+        },
+        "1.1.6": {
+          "changelog": "补齐 arm 架构依赖：包内 Pillow 13.0.0 副本由仅 x86_64 扩为 x86_64 + aarch64 双架构（cp311 / cp312 各自含两套扩展与 pillow.libs，304 个文件约 59.8 MB），arm 设备无需系统自备 Pillow 即可使用证件照功能；此前 1.1.0 起 arm 设备需系统 Pillow 才有证件照，是本版修复的限制。两架构扩展文件名带平台标记、CPython 按 EXT_SUFFIX 只导入本机架构，pillow.libs 哈希库名不同且 RUNPATH 均为 $ORIGIN/../pillow.libs，故同一目录混放不冲突；打包前 ELF DT_NEEDED 自检新增 aarch64 动态链接器白名单，cp311 / cp312 依赖闭合。生成算法、校验位规则、接口与内置数据均无变更，1.1.5 可覆盖升级；1.1.5 安装包已归档至 history/。arm 实机尚未实测。",
+          "updated_at": "2026-12-15T12:10:00+08:00",
+          "packages": {
+            "all": {
+              "download_url": "zjhsql/zjhsql-1.1.6-all.fpk",
+              "sha256": "88af07dcb9b6f5020a4701088f114c460717ed69402686ad691f3925bafcf0e5",
+              "size": 20504339
             }
           }
         }
