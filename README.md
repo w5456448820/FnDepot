@@ -64,20 +64,33 @@
     │   ├── preview_3_generate.png
     │   ├── preview_4_photo.png
     │   └── preview_5_update.png
-    └── history/                      # 历史版本归档
-        ├── zjhsql-1.1.4-all.fpk
-        ├── zjhsql-1.1.3-all.fpk
-        ├── zjhsql-1.1.2-all.fpk
-        ├── zjhsql-1.1.1-all.fpk
-        ├── zjhsql-1.1.0-all.fpk
-        ├── zjhsql-1.0.2-all.fpk
-        ├── zjhsql-1.0.1-all.fpk
-        ├── zjhsql-1.0.0-all.fpk
-        ├── zjhsql-1.0.0-x86.fpk      # 合并前 x86 单包（仅存档，未在 releases 登记）
-        └── zjhsql-1.0.0-arm.fpk      # 合并前 arm 单包（仅存档，未在 releases 登记）
+    ├── history/                      # 历史版本归档
+    │   ├── zjhsql-1.1.4-all.fpk
+    │   ├── zjhsql-1.1.3-all.fpk
+    │   ├── zjhsql-1.1.2-all.fpk
+    │   ├── zjhsql-1.1.1-all.fpk
+    │   ├── zjhsql-1.1.0-all.fpk
+    │   ├── zjhsql-1.0.2-all.fpk
+    │   ├── zjhsql-1.0.1-all.fpk
+    │   ├── zjhsql-1.0.0-all.fpk
+    │   ├── zjhsql-1.0.0-x86.fpk      # 合并前 x86 单包（仅存档，未在 releases 登记）
+    │   └── zjhsql-1.0.0-arm.fpk      # 合并前 arm 单包（仅存档，未在 releases 登记）
+    └── src/                          # 打包源码（飞牛 FPK 工程，见 src/README.md）
+        ├── manifest
+        ├── cmd/  config/  wizard/  ui/  www/
+        ├── server/                   # 服务端实现（vendor 不入库，本地按 README 生成）
+        └── build/                    # build_fpk.py 打包脚本、check_elf_deps.py 依赖自检
 ```
 
 新增应用时按同一布局落位：`<appname>/{<appname>-<版本>-all.fpk, icon.png, previews/, history/}`，并在 `fnpack.json` 中补齐相对 URL。
+
+## 应用源码
+
+`zjhsql/src/` 为该应用 FPK 安装包的完整构建源码，发布包可由源码复现（同输入字节一致）：
+
+- 打包：`python build/build_fpk.py`（版本取 `manifest`，可用 `--version` 覆盖）
+- 依赖：`server/vendor` 为 Pillow 13.0.0 x86_64 预编译扩展，体积大不入库，按 `src/README.md` 生成后再打包
+- 校验：用源码打包 1.1.5 得到的大小与 SHA256 与仓库内 `zjhsql-1.1.5-all.fpk` 完全一致
 
 ## 安装包校验
 

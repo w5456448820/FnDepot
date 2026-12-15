@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>probe</title>
+<style>body{margin:0;font:12px Consolas}iframe{width:1308px;height:706px;border:0}
+#R{white-space:pre;position:fixed;left:0;top:0;background:#fff;z-index:9;font-size:12px}</style>
+</head><body>
+<pre id="R">PENDING</pre>
+<iframe id="fr" src="index.html"></iframe>
+<script>
+var out = [];
+function log(){ out.push(Array.prototype.join.call(arguments, " ")); }
+function done(){ document.getElementById("R").textContent = out.join("\n") || "EMPTY"; }
+function fire(el, type){
+  el.dispatchEvent(new Event(type, {bubbles: true}));
+}
+window.addEventListener("load", function(){
+  var fr = document.getElementById("fr");
+  var w, d;
+  setTimeout(function(){
+    try {
+      w = fr.contentWindow; d = fr.contentDocument;
+      var L = w.LISTS || {};
+      log("LISTS keys:", Object.keys(L).length);
+      log("idProv:", (L.dlIdProv || []).slice(0, 3).join("|"), "count=" + (L.dlIdProv || []).length);
+      log("idCity:", (L.dlIdCity || []).length, "idDist:", (L.dlIdDist || []).length);
+      log("sex:", (L.dlSex || []).join("|"));
+      log("nation:", (L.dlNation || []).slice(0, 3).join("|"), "count=" + (L.dlNation || []).length);
+      log("bank:", (L.dlBank || []).slice(0, 3).join("|"), "count=" + (L.dlBank || []).length);
+      log("bkType:", (L.dlBkType || []).join("|"));
+      log("phProv:", (L.dlPhProv || []).length, "isp:", (L.dlIsp || []).length, "phCity:", (L.dlPhCity || []).length);
+
+      // 默认值
+      ["idProv","idCity","idDist","idYear","idSex","bizProv","phProv","bkBank"].forEach(function(id){
+        var el = d.getElementById(id);
+        log("default " + id + " = [" + (el ? el.value : "NOEL") + "] dl=" + (el ? el.getAttribute("data-dl") : "-"));
+      });
+      log("outId readonly:", d.getElementById("outId").hasAttribute("readonly"));
+
+      // 打开省下拉
+      var prov = d.getElementById("idProv");
+      prov.focus(); fire(prov, "input");
+      var pop = d.getElementById("pop");
+      log("pop on:", pop && pop.classList.contains("on"), "items:", pop ? pop.querySelectorAll(".pi").length : -1);
+      log("pop first3:", pop ? Array.prototype.slice.call(pop.querySelectorAll(".pi"), 0, 3).map(function(n){ return n.textContent; }).join("|") : "-");
+      // 选中“北京市”
+      var target = null;
+      Array.prototype.forEach.call(pop.querySelectorAll(".pi"), function(n){ if (n.getAttribute("data-v") === "北京市") target = n; });
+      log("has 北京市:", !!target);
+      if (target) { target.dispatchEvent(new MouseEvent("click", {bubbles: true})); }
+      log("after click idProv =", prov.value, "| idCity value =", d.getElementById("idCity").value);
+      log("city list count:", (w.LISTS.dlIdCity || []).length, "first:", (w.LISTS.dlIdCity || []).slice(0, 3).join("|"));
+      // 打开市下拉选一个
+      var city = d.getElementById("idCity");
+      fire(city, "focus");
+      var items2 = pop.querySelectorAll(".pi");
+      log("city pop items:", items2.length, "first:", items2[0] ? items2[0].textContent : "-");
+      if (items2.length) items2[0].dispatchEvent(new MouseEvent("click", {bubbles: true}));
+      log("after pick idCity =", city.value, "| dist count:", (w.LISTS.dlIdDist || []).length, "first:", (w.LISTS.dlIdDist || []).slice(0, 2).join("|"));
+
+      // 手输证件号
+      var oi = d.getElementById("outId");
+      oi.value = "11010119900101 123x";
+      fire(oi, "blur");
+      log("hand-typed outId ->", oi.value, "| readonly:", oi.readOnly);
+
+      // 出生日期年份候选
+      log("year:", (w.LISTS.dlYear || []).length, "mon:", (w.LISTS.dlMon || []).length, "day:", (w.LISTS.dlDay || []).length);
+
+      // 滚动条检测
+      var de = d.documentElement, bd = d.body;
+      log("scroll doc:", de.scrollWidth + "x" + de.scrollHeight, "client:", de.clientWidth + "x" + de.clientHeight,
+          "body:", bd.scrollWidth + "x" + bd.scrollHeight,
+          "overflowY:", de.scrollHeight > de.clientHeight, "overflowX:", de.scrollWidth > de.clientWidth);
+      done();
+    } catch (e) {
+      log("ERR: " + (e && e.message));
+      log((e && e.stack || "").split("\n").slice(0, 4).join(" / "));
+      done();
+    }
+  }, 2500);
+}, false);
+</script>
+</body></html>

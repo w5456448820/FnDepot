@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>证件号生成器</title>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;background:#EEF2F8;
+    overflow:hidden;position:fixed;left:0;top:0;
+    font-family:"Microsoft YaHei","微软雅黑",sans-serif;color:#1F2A38;
+    -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+  #wrap{position:fixed;left:0;top:0;right:0;bottom:0;width:100%;height:100%;
+    overflow:hidden;contain:layout size}
+  #stage{position:absolute;left:0;top:0;width:1308px;height:706px;background:#EEF2F8;
+    transform-origin:0 0;overflow:hidden}
+  /* ---------- 顶部标题栏 ---------- */
+  #hdr{position:absolute;left:0;top:0;width:1308px;height:80px;background:#2F6FD0}
+  #hdrTitle{position:absolute;left:20px;top:12px;font-size:20px;font-weight:700;color:#fff;line-height:1.1}
+  #hdrVer{position:absolute;left:156px;top:20px;font-size:12px;font-weight:700;color:#9FC3F0;line-height:1}
+  #hdrSub{position:absolute;left:20px;top:52px;font-size:11px;color:#C9DDF7;line-height:1}
+  .hbtn{position:absolute;top:26px;height:28px;background:#4E88DC;color:#fff;border:0;
+    font-family:inherit;font-size:12px;cursor:pointer;padding:0}
+  .hbtn:hover{background:#3C74C8}
+  /* ---------- 卡片 ---------- */
+  .card{position:absolute;background:#FFFFFF;box-sizing:content-box;
+    box-shadow:0 0 0 1px #D8E0EC,0 2px 0 0 #DFE6F1}
+  .card::before{content:"";position:absolute;left:0;top:0;width:4px;height:100%;background:#2F6FD0}
+  .ctitle{position:absolute;left:16px;top:7px;font-size:13px;font-weight:700;color:#1F2A38;
+    white-space:nowrap;line-height:1.2}
+  .cnote{font-size:11px;font-weight:400;color:#6B7C90;margin-left:10px}
+  .hr{position:absolute;height:1px;background:#D8E0EC}
+  /* ---------- 字段名（首尾分散对齐） ---------- */
+  .lbl{position:absolute;transform:translateY(-50%);display:flex;justify-content:space-between;
+    font-size:12px;color:#1F2A38;white-space:nowrap;line-height:1}
+  .lbl.s8{font-size:11px}
+  .unit{position:absolute;transform:translateY(-50%);font-size:11px;color:#6B7C90;line-height:1}
+  /* ---------- 输入 / 下拉 / 输出 ---------- */
+  .inp{position:absolute;box-sizing:border-box;background:#F7FAFD;border:1px solid #D8E0EC;
+    font-family:inherit;font-size:12px;color:#1F2A38;padding:0 4px;outline:none}
+  .inp:focus{border-color:#2F6FD0}
+  .out{position:absolute;box-sizing:border-box;background:#F7FAFD;border:1px solid #D8E0EC;
+    font-family:Consolas,"Courier New",monospace;font-size:12px;color:#1F2A38;
+    padding:0 6px;outline:none;cursor:pointer}
+  .combo{position:absolute;box-sizing:border-box;background:#FFFFFF;border:1px solid #B7C3D3}
+  .combo .cinput{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;
+    border:0;background:transparent;font-family:inherit;font-size:12px;color:#1F2A38;
+    padding:0 16px 0 4px;outline:none}
+  .combo::after{content:"";position:absolute;right:3px;top:50%;margin-top:-2px;width:0;height:0;
+    border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #4A5A6E;
+    pointer-events:none}
+  .combo:hover{border-color:#7E92A8}
+  .combo.open{border-color:#2F6FD0}
+  /* ---------- 自定义下拉面板 ---------- */
+  #pop{position:absolute;z-index:200;display:none;box-sizing:border-box;
+    background:#FFFFFF;border:1px solid #B7C3D3;box-shadow:0 6px 18px rgba(20,40,70,.18);
+    max-height:246px;overflow-y:auto;overflow-x:hidden}
+  #pop.on{display:block}
+  #pop .pi{box-sizing:border-box;padding:0 8px;height:24px;line-height:24px;font-size:12px;
+    color:#1F2A38;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pop .pi:hover,#pop .pi.cur{background:#DCE9FB}
+  #pop .pi.sel{background:#2F6FD0;color:#fff}
+  #pop .pnone{padding:6px 8px;font-size:11px;color:#6B7C90}
+  #pop::-webkit-scrollbar{width:8px}
+  #pop::-webkit-scrollbar-thumb{background:#C2CCD9;border-radius:4px}
+  /* ---------- 按钮 ---------- */
+  .btn{position:absolute;box-sizing:border-box;background:#2F6FD0;color:#fff;border:0;
+    font-family:inherit;font-size:12px;cursor:pointer;padding:0;white-space:nowrap}
+  .btn.s8{font-size:11px}
+  .btn:hover{background:#2559A8}
+  .btn:disabled{opacity:.6;cursor:default}
+  /* ---------- 勾选框 ---------- */
+  .chk{position:absolute;display:flex;align-items:center;gap:4px;cursor:pointer;
+    font-size:11px;font-weight:700;color:#000;line-height:1;user-select:none}
+  .chk .bx{position:relative;width:17px;height:17px;box-sizing:border-box;
+    border:2px solid #000;background:#fff;flex:0 0 auto}
+  .chk.on .bx::after{content:"";position:absolute;left:4px;top:-1px;width:6px;height:11px;
+    border-right:2px solid #000;border-bottom:2px solid #000;transform:rotate(40deg)}
+  /* ---------- 容差 ---------- */
+  .rng{position:absolute;-webkit-appearance:none;appearance:none;height:6px;background:#D8E0EC;
+    border-radius:3px;outline:none;margin:0}
+  .rng::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:18px;background:#2F6FD0;
+    border:0;border-radius:2px;cursor:pointer}
+  .rng::-moz-range-thumb{width:14px;height:18px;background:#2F6FD0;border:0;border-radius:2px;cursor:pointer}
+  .tolnum{position:absolute;width:120px;text-align:center;font-size:10px;color:#6B7C90;line-height:1}
+  /* ---------- 底部 ---------- */
+  .link{position:absolute;font-size:11px;color:#1A5FB4;text-decoration:underline;cursor:pointer;
+    line-height:1;white-space:nowrap}
+  .link:hover{color:#0B4A94}
+  #tip{position:absolute;left:0;top:674px;width:1308px;height:20px;overflow:hidden;
+    font-size:11px;color:#C0392B;line-height:20px;white-space:nowrap;text-align:center}
+  #tipRun{display:inline;white-space:nowrap}
+  /* ---------- 弹层 ---------- */
+  .mask{position:absolute;left:0;top:0;width:1308px;height:706px;background:rgba(23,38,56,.35);
+    display:none;z-index:60}
+  .mask.on{display:block}
+  .dlg{position:absolute;background:#fff;box-shadow:0 6px 24px rgba(20,40,70,.28);
+    border-top:4px solid #2F6FD0;padding:14px 16px 16px;box-sizing:border-box}
+  .dlg h3{margin:0 0 10px;font-size:13px;font-weight:700;color:#1F2A38}
+  .dlg .body{font-size:11px;color:#3C4B5C;line-height:1.75}
+  .dlg .foot{position:absolute;left:16px;right:16px;bottom:14px;text-align:right}
+  .dlg .foot button{min-width:88px;height:28px;background:#2F6FD0;color:#fff;border:0;
+    font-family:inherit;font-size:11px;cursor:pointer;margin-left:8px}
+  .dlg .foot button.gray{background:#8A99AB}
+  .dt{width:100%;border-collapse:collapse;font-size:11px}
+  .dt th,.dt td{border:1px solid #E2E9F2;padding:4px 6px;text-align:left;color:#3C4B5C}
+  .dt th{background:#F2F6FC;font-weight:700;color:#1F2A38}
+  /* ---------- 数据来源与联网更新 ---------- */
+  .dlg.dlg-src{padding:16px 20px 18px}
+  .dlg.dlg-src h3{margin:0 0 12px;font-size:18px;line-height:1.25}
+  .dlg.dlg-src .body{padding-bottom:44px}
+  .dsrc-p{font-size:12px;color:#1F2A38;line-height:22px}
+  .dsrc-l{font-size:12px;color:#6B7C90;line-height:22px}
+  .dsrc{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px;
+    border-top:1px solid #D8E0EC;border-bottom:1px solid #D8E0EC}
+  .dsrc th,.dsrc td{padding:12px 8px;font-size:13px;line-height:21px;text-align:left;
+    color:#1F2A38;vertical-align:top;word-break:break-all;font-weight:400}
+  .dsrc th{font-size:12px;color:#6B7C90;padding:10px 8px;border-bottom:1px solid #D8E0EC}
+  .dsrc .dsc-link{color:#2F6FD0;cursor:pointer}
+  .dsrc .dsc-link:hover{text-decoration:underline}
+  .dsrc .dsc-t1{color:#1F7A4D}
+  .dsrc .dsc-t2{color:#2F6FD0}
+  .dsrc .dsc-t3,.dsrc .dsc-t4{color:#B9770E}
+  #phBox{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  #phBox figure{margin:0;text-align:center}
+  #phBox img{height:210px;border:1px solid #D8E0EC;background:#F7FBFF}
+  #phBox figcaption{font-size:10px;color:#6B7C90;margin-top:4px;line-height:1.5}
+  #phBox button{margin-top:4px;height:24px;min-width:64px;background:#2F6FD0;color:#fff;border:0;
+    font-family:inherit;font-size:11px;cursor:pointer}
+  #toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);max-width:900px;
+    background:rgba(30,49,74,.92);color:#fff;font-size:11px;line-height:1.6;padding:7px 14px;
+    opacity:0;pointer-events:none;transition:opacity .18s;z-index:90;white-space:nowrap}
+  #toast.on{opacity:1}
+  #toast.bad{background:rgba(165,44,32,.94)}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+  <!-- 顶部标题栏 -->
+  <div id="hdr">
+    <div id="hdrTitle">证件号生成器</div>
+    <div id="hdrVer">V3.2.5</div>
+    <div id="hdrSub">信用代码 · 营业执照 · 身份证 · 手机号 · 银行卡</div>
+    <button class="hbtn" id="btnData" style="left:1086px;width:78px">数据更新</button>
+    <button class="hbtn" id="btnAbout" style="left:1172px;width:56px">关 于</button>
+    <button class="hbtn" id="btnReset" style="left:1236px;width:56px">重 置</button>
+  </div>
+
+  <!-- 左：身份证卡 -->
+  <div class="card" id="cardId" style="left:14px;top:84px;width:632px;height:552px">
+    <div class="ctitle">身份证<span class="cnote" id="idNote">18 位 · GB 11643-1999 · 证件照彩色 + 黑白 → 浏览器下载目录</span></div>
+
+    <span class="lbl" data-w="56" style="left:16px;top:47px;width:56px">姓名</span>
+    <input class="inp" id="pName" style="left:116px;top:32px;width:372px;height:30px" value="张　三">
+
+    <span class="lbl" data-w="56" style="left:16px;top:85px;width:56px">地区</span>
+    <div class="combo" style="left:116px;top:70px;width:110px;height:30px"><input class="cinput" id="idProv" value="随机" data-dl="dlIdProv" placeholder=""></div>
+    <span class="unit" style="left:230px;top:85px">省</span>
+    <div class="combo" style="left:247px;top:70px;width:110px;height:30px"><input class="cinput" id="idCity" value="随机" data-dl="dlIdCity"></div>
+    <span class="unit" style="left:361px;top:85px">市</span>
+    <div class="combo" style="left:378px;top:70px;width:110px;height:30px"><input class="cinput" id="idDist" value="随机" data-dl="dlIdDist"></div>
+    <span class="unit" style="left:492px;top:85px">区</span>
+
+    <span class="lbl" data-w="56" style="left:16px;top:123px;width:56px">出生日期</span>
+    <div class="combo" style="left:116px;top:108px;width:110px;height:30px"><input class="cinput" id="idYear" value="随机" data-dl="dlYear"></div>
+    <span class="unit" style="left:230px;top:123px">年</span>
+    <div class="combo" style="left:247px;top:108px;width:110px;height:30px"><input class="cinput" id="idMon" value="随机" data-dl="dlMon"></div>
+    <span class="unit" style="left:361px;top:123px">月</span>
+    <div class="combo" style="left:378px;top:108px;width:110px;height:30px"><input class="cinput" id="idDay" value="随机" data-dl="dlDay"></div>
+    <span class="unit" style="left:492px;top:123px">日</span>
+
+    <span class="lbl" data-w="56" style="left:16px;top:161px;width:56px">性别</span>
+    <div class="combo" style="left:116px;top:146px;width:132px;height:30px"><input class="cinput" id="idSex" value="随机" data-dl="dlSex"></div>
+    <span class="lbl" data-w="56" style="left:256px;top:161px;width:56px">民族</span>
+    <div class="combo" style="left:320px;top:146px;width:168px;height:30px"><input class="cinput" id="idNation" data-dl="dlNation" value="汉"></div>
+
+    <span class="lbl" data-w="56" style="left:16px;top:199px;width:56px">签发机关</span>
+    <input class="inp" id="pOrg" value="大同市公安局" style="left:116px;top:184px;width:132px;height:30px">
+    <span class="lbl" data-w="56" style="left:256px;top:199px;width:56px">有效期限</span>
+    <input class="inp" id="pLife" value="2010.02.03-2025.04.30" style="left:320px;top:184px;width:168px;height:30px">
+
+    <span class="lbl" data-w="56" style="left:16px;top:237px;width:56px">住址</span>
+    <input class="inp" id="pAddr" value="花果山水帘洞示范区测试路 1 号" style="left:116px;top:222px;width:372px;height:30px">
+
+    <div class="hr" style="left:16px;top:268px;width:602px"></div>
+
+    <span class="lbl" data-w="56" style="left:16px;top:296px;width:56px">身份证号码</span>
+    <input class="out" id="outId" style="left:116px;top:280px;width:372px;height:32px">
+    <button class="btn" id="genId" style="left:498px;top:280px;width:120px;height:32px">生 成</button>
+
+    <div class="hr" style="left:16px;top:320px;width:602px"></div>
+
+    <span class="lbl" data-w="56" style="left:16px;top:356px;width:56px">头像</span>
+    <input class="inp" id="pAvatar" readonly value="（内置默认头像 ico.ico）" style="left:116px;top:340px;width:372px;height:32px;font-size:11px;color:#6B7C90">
+    <button class="btn" id="btnPick" style="left:498px;top:340px;width:120px;height:32px">选择图片…</button>
+    <button class="btn" id="btnAvatarDef" style="left:498px;top:380px;width:120px;height:32px">默认</button>
+    <input type="file" id="fileAvatar" accept="image/*" style="display:none">
+
+    <div class="chk on" id="cutChk" style="left:116px;top:394px"><span class="bx"></span><span>自动抠图</span></div>
+
+    <span class="lbl" data-w="56" style="left:16px;top:432px;width:56px">容差</span>
+    <input type="range" class="rng" id="tol" min="10" max="150" value="60" style="left:116px;top:429px;width:372px">
+    <span class="tolnum" id="tolNum" style="left:498px;top:432px;transform:translateY(-50%)">当前 60 · 常用区间</span>
+
+    <button class="btn" id="btnPhotoDef" style="left:370px;top:478px;width:120px;height:32px">默认头像直接生成</button>
+    <button class="btn" id="btnPhoto" style="left:498px;top:478px;width:120px;height:32px">生成图片</button>
+  </div>
+
+  <!-- 右上：企业类号码卡 -->
+  <div class="card" id="cardBiz" style="left:662px;top:84px;width:632px;height:200px">
+    <div class="ctitle">企业类号码<span class="cnote">三类号码共用下方地区</span></div>
+    <div class="chk on" id="orgDash" style="right:16px;top:2px"><span class="bx"></span><span>机构代码带横线</span></div>
+
+    <span class="lbl" data-w="56" style="left:16px;top:46px;width:56px">地区</span>
+    <div class="combo" style="left:116px;top:32px;width:110px;height:28px"><input class="cinput" id="bizProv" value="随机" data-dl="dlBizProv"></div>
+    <span class="unit" style="left:230px;top:46px">省</span>
+    <div class="combo" style="left:247px;top:32px;width:110px;height:28px"><input class="cinput" id="bizCity" value="随机" data-dl="dlBizCity"></div>
+    <span class="unit" style="left:361px;top:46px">市</span>
+    <div class="combo" style="left:378px;top:32px;width:110px;height:28px"><input class="cinput" id="bizDist" value="随机" data-dl="dlBizDist"></div>
+    <span class="unit" style="left:492px;top:46px">区</span>
+
+    <div class="hr" style="left:16px;top:70px;width:572px"></div>
+
+    <span class="lbl s8" data-w="88" style="left:16px;top:96px;width:88px">统一社会信用代码</span>
+    <input class="out" id="outScc" style="left:116px;top:80px;width:372px;height:32px">
+    <button class="btn s8" id="genScc" style="left:498px;top:80px;width:120px;height:32px">生 成</button>
+
+    <span class="lbl s8" data-w="88" style="left:16px;top:136px;width:88px">营业执照注册号</span>
+    <input class="out" id="outBiz" style="left:116px;top:120px;width:372px;height:32px">
+    <button class="btn s8" id="genBiz" style="left:498px;top:120px;width:120px;height:32px">生 成</button>
+
+    <span class="lbl s8" data-w="88" style="left:16px;top:176px;width:88px">组织机构代码</span>
+    <input class="out" id="outOrg" style="left:116px;top:160px;width:372px;height:32px">
+    <button class="btn s8" id="genOrg" style="left:498px;top:160px;width:120px;height:32px">生 成</button>
+  </div>
+
+  <!-- 右中：手机号卡 -->
+  <div class="card" id="cardPhone" style="left:662px;top:296px;width:632px;height:160px">
+    <div class="ctitle">手机号<span class="cnote">11 位 · 归属地随地区 / 运营商</span></div>
+
+    <span class="lbl" data-w="52" style="left:16px;top:46px;width:52px">地区</span>
+    <div class="combo" style="left:116px;top:32px;width:110px;height:28px"><input class="cinput" id="phProv" value="随机" data-dl="dlPhProv"></div>
+    <span class="unit" style="left:230px;top:46px">省</span>
+    <div class="combo" style="left:247px;top:32px;width:110px;height:28px"><input class="cinput" id="phCity" value="随机" data-dl="dlPhCity"></div>
+    <span class="unit" style="left:361px;top:46px">市</span>
+
+    <span class="lbl" data-w="52" style="left:16px;top:82px;width:52px">运营商</span>
+    <div class="combo" style="left:116px;top:68px;width:372px;height:28px"><input class="cinput" id="phIsp" value="随机" data-dl="dlIsp"></div>
+
+    <span class="lbl" data-w="52" style="left:16px;top:120px;width:52px">手机号码</span>
+    <input class="out" id="outPhone" style="left:116px;top:104px;width:372px;height:32px">
+    <button class="btn" id="genPhone" style="left:498px;top:104px;width:120px;height:32px">生 成</button>
+  </div>
+
+  <!-- 右下：银行卡卡 -->
+  <div class="card" id="cardBank" style="left:662px;top:468px;width:632px;height:168px">
+    <div class="ctitle">银行卡<span class="cnote">BIN 前缀 + Luhn 校验，随机虚构</span></div>
+
+    <span class="lbl" data-w="52" style="left:16px;top:46px;width:52px">行名</span>
+    <div class="combo" style="left:116px;top:32px;width:372px;height:28px"><input class="cinput" id="bkBank" value="随机" data-dl="dlBank"></div>
+
+    <span class="lbl" data-w="52" style="left:16px;top:82px;width:52px">卡类型</span>
+    <div class="combo" style="left:116px;top:68px;width:372px;height:28px"><input class="cinput" id="bkType" value="随机" data-dl="dlBkType"></div>
+
+    <span class="lbl" data-w="52" style="left:16px;top:120px;width:52px">银行卡号</span>
+    <input class="out" id="outBank" style="left:116px;top:104px;width:372px;height:32px">
+    <button class="btn" id="genBank" style="left:498px;top:104px;width:120px;height:32px">生 成</button>
+  </div>
+
+  <!-- 底部 -->
+  <span class="link" id="lnkFb" style="left:16px;top:652px">问题反馈</span>
+  <span class="link" id="lnkRepo" style="left:50%;transform:translateX(-50%);top:652px">项目仓库：https://github.com/w5456448820/id-number-generator</span>
+  <span class="link" id="lnkUpd" style="right:16px;top:652px">检查更新</span>
+  <div class="hr" style="left:16px;top:670px;width:1276px"></div>
+  <div id="tip"><span id="tipRun"></span></div>
+
+  <!-- 弹层：通用 -->
+  <div class="mask" id="mask">
+    <div class="dlg" id="dlg" style="left:214px;top:120px;width:880px;min-height:220px">
+      <h3 id="dlgTitle">提示</h3>
+      <div class="body" id="dlgBody"></div>
+      <div class="foot"><button id="dlgClose">关 闭</button></div>
+    </div>
+  </div>
+
+  <!-- 弹层：证件照 -->
+  <div class="mask" id="maskPhoto">
+    <div class="dlg" style="left:214px;top:110px;width:880px;height:470px">
+      <h3>证件照</h3>
+      <div class="body" id="phBox" style="height:330px;overflow:auto"></div>
+      <div class="body" id="phInfo" style="position:absolute;left:16px;right:16px;bottom:48px;color:#6B7C90"></div>
+      <div class="foot"><button class="gray" id="phClose">关 闭</button></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+
+var RANDOM_TEXT = "随机";
+var DISTRICTS = [];
+var META = null;
+var AVATAR = "";
+var REPO_URL = "https://github.com/w5456448820/id-number-generator";
+var FEEDBACK_URL = REPO_URL + "/issues/new";
+var TOL_TIP = function(v){
+  return "当前 " + v + " · " + (v < 40 ? "抠图较保守" : (v < 100 ? "常用区间" : "抠得较狠"));
+};
+
+function $(s, r){ return (r || document).querySelector(s); }
+function $all(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function esc(v){
+  return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function apiPath(p){
+  var path = location.pathname || "/";
+  var base = path.replace(/[^/]*$/, "");
+  if (!base) base = "/";
+  if (base.charAt(base.length - 1) !== "/") base += "/";
+  return base + "api/" + p;
+}
+function getJson(p){
+  return fetch(apiPath(p), {cache: "no-store"}).then(function(r){ return r.json(); });
+}
+function postJson(p, body){
+  return fetch(apiPath(p), {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body || {})
+  }).then(function(r){ return r.json(); });
+}
+
+/* ---------------- 提示条 ---------------- */
+var toastTimer = null;
+function toast(text, bad){
+  var t = $("#toast");
+  t.textContent = text || "";
+  t.className = "on" + (bad ? " bad" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.className = ""; }, 2400);
+}
+function legacyCopy(text){
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  var ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+function copyText(text, label){
+  if (!text) { toast("没有可复制的内容", true); return; }
+  function done(ok){ toast(ok ? ("已复制" + (label || "") + "：" + text) : "复制失败，请手动选择复制", !ok); }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(legacyCopy(text)); });
+  } else { done(legacyCopy(text)); }
+}
+
+/* ---------------- 字段名分散对齐 ---------------- */
+function spreadLabels(){
+  $all("[data-spread]").forEach(function(el){
+    var w = parseFloat(el.getAttribute("data-w")) || 0;
+    var txt = el.textContent.replace(/\s+/g, "");
+    el.innerHTML = txt.split("").map(function(c){ return "<span>" + esc(c) + "</span>"; }).join("");
+    if (w) el.style.width = w + "px";
+  });
+}
+
+/* ---------------- 下拉数据（可手输 · 自定义面板） ---------------- */
+var LISTS = {};                       /* data-dl 名称 -> 候选字符串数组 */
+var POP = null, POP_INPUT = null, POP_ITEMS = [], POP_CUR = -1;
+
+function normItem(it){
+  if (it == null) return "";
+  if (typeof it === "string" || typeof it === "number") return String(it).trim();
+  var v = it.name != null ? it.name : (it.v != null ? it.v : it.code);
+  return String(v == null ? "" : v).trim();
+}
+function fillList(id, items){
+  var key = String(id).replace(/^#/, "");
+  var arr = [], seen = {};
+  (items || []).forEach(function(it){
+    var v = normItem(it);
+    if (v && !seen[v]) { seen[v] = 1; arr.push(v); }
+  });
+  LISTS[key] = arr;
+  /* 面板正开着同一字段时实时刷新候选 */
+  if (POP_INPUT && POP_INPUT.getAttribute("data-dl") === key && POP && POP.classList.contains("on")) {
+    showPop(POP_INPUT);
+  }
+}
+function listOf(items){ return (items || []).map(normItem).filter(function(x){ return !!x; }); }
+
+function ensurePop(){
+  if (POP) return POP;
+  POP = document.createElement("div");
+  POP.id = "pop";
+  /* mousedown 阻止默认，避免输入框先失焦导致点击失效 */
+  POP.addEventListener("mousedown", function(e){ e.preventDefault(); });
+  POP.addEventListener("click", function(e){
+    var t = e.target;
+    while (t && t !== POP && !(t.getAttribute && t.getAttribute("data-v") != null)) t = t.parentNode;
+    if (!t || t === POP || !POP_INPUT) return;
+    POP_INPUT.value = t.getAttribute("data-v");
+    hidePop();
+    fireChange(POP_INPUT);
+  });
+  $("#stage").appendChild(POP);
+  return POP;
+}
+function fireChange(el){
+  try { el.dispatchEvent(new Event("change", {bubbles: true})); } catch (e) {}
+}
+function hidePop(){
+  if (POP) POP.classList.remove("on");
+  $all(".combo.open").forEach(function(c){ c.classList.remove("open"); });
+  POP_INPUT = null; POP_CUR = -1;
+}
+function showPop(inp, filtering){
+  if (!inp) return;
+  var key = inp.getAttribute("data-dl");
+  var all = (LISTS[key] || []).slice();
+  var q = String(inp.value || "").trim();
+  /* 打开面板展示全部候选（与桌面版 Combobox 一致）；只有用户键入时才按关键字过滤 */
+  var list = all;
+  if (filtering && q && q !== RANDOM_TEXT) {
+    var ql = q.toLowerCase();
+    var hit = all.filter(function(v){ return v.toLowerCase().indexOf(ql) >= 0; });
+    if (hit.length) list = hit;
+  }
+  var box = ensurePop();
+  if (POP_INPUT && POP_INPUT !== inp) POP_INPUT.parentNode.classList.remove("open");
+  POP_INPUT = inp; POP_ITEMS = list; POP_CUR = -1;
+  inp.parentNode.classList.add("open");
+  if (!list.length) {
+    box.innerHTML = '<div class="pnone">（暂无可选项）</div>';
+  } else {
+    box.innerHTML = list.slice(0, 400).map(function(v){
+      return '<div class="pi' + (v === q ? " sel" : "") + '" data-v="' + esc(v) + '" title="' + esc(v) + '">' + esc(v) + "</div>";
+    }).join("");
+  }
+  var combo = inp.parentNode;
+  /* 面板挂在 #stage 下，而输入框的 offsetParent 是所在的 .card，
+     直接取 offsetLeft/offsetTop 会把卡片自身的偏移当成 0，导致面板错位；
+     改用相对 #stage 的 rect 换算，并按当前缩放比还原到舞台坐标系 */
+  var stageEl = $("#stage");
+  var sr = stageEl.getBoundingClientRect();
+  var cr = combo.getBoundingClientRect();
+  var stageW = stageEl.offsetWidth || 1308;
+  var stageH = stageEl.offsetHeight || 706;
+  var sc = sr.width && stageW ? (sr.width / stageW) : 1;
+  if (!sc || !isFinite(sc)) sc = 1;
+  var w = Math.max(Math.round(cr.width / sc) || combo.offsetWidth, 96);
+  var left = Math.round((cr.left - sr.left) / sc);
+  if (left + w > stageW) left = Math.max(0, stageW - w);
+  if (left < 0) left = 0;
+  var nat = Math.min(box.scrollHeight || 246, 246);
+  box.style.width = w + "px";
+  box.style.left = left + "px";
+  var topBelow = Math.round((cr.bottom - sr.top) / sc) + 1;
+  var topAbove = Math.round((cr.top - sr.top) / sc) - 1;
+  /* 候选面板只能在所属卡片范围内展开：越界展开会遮住其它模块，观感上就是"错位" */
+  var cardEl = combo.parentNode, limTop = 0, limBottom = stageH;
+  if (cardEl && cardEl.classList && cardEl.classList.contains("card")) {
+    var kr = cardEl.getBoundingClientRect();
+    limTop = Math.max(0, Math.round((kr.top - sr.top) / sc));
+    limBottom = Math.min(stageH, Math.round((kr.bottom - sr.top) / sc));
+  }
+  var spBelow = limBottom - topBelow, spAbove = topAbove - limTop;
+  var h = nat, top = topBelow;
+  if (spBelow >= Math.min(nat, 48) || spBelow >= spAbove) {
+    h = Math.min(nat, Math.max(0, spBelow));            /* 下方够两行：向下展开并压高 */
+  } else {
+    h = Math.min(nat, Math.max(0, spAbove));            /* 否则紧贴输入框向上展开 */
+    top = topAbove - h;
+  }
+  if (!(h > 0)) h = Math.min(nat, 24);
+  if (top + h > stageH) top = Math.max(0, stageH - h);
+  if (top < 0) top = 0;
+  box.style.height = h + "px";
+  box.style.top = top + "px";
+  box.classList.add("on");
+  box.scrollTop = 0;
+  var sel = box.querySelector(".pi.sel");
+  if (sel && sel.scrollIntoView) sel.scrollIntoView({block: "nearest"});
+}
+function bindCombos(){
+  $all("input[data-dl]").forEach(function(inp){
+    inp.setAttribute("autocomplete", "off");
+    inp.setAttribute("autocorrect", "off");
+    inp.setAttribute("spellcheck", "false");
+    inp.addEventListener("focus", function(){ showPop(this); });
+    inp.addEventListener("click", function(){ if (POP_INPUT !== this) showPop(this); });
+    inp.addEventListener("input", function(){ showPop(this, true); });
+    inp.addEventListener("keydown", function(e){
+      if (e.key === "Escape") { hidePop(); this.blur(); return; }
+      if (e.key === "Enter") {
+        if (POP_CUR >= 0 && POP_ITEMS[POP_CUR] != null) { this.value = POP_ITEMS[POP_CUR]; fireChange(this); }
+        hidePop(); e.preventDefault(); this.blur(); return;
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!POP || !POP.classList.contains("on") || !POP_ITEMS.length) { showPop(this); return; }
+        POP_CUR += (e.key === "ArrowDown" ? 1 : -1);
+        if (POP_CUR < 0) POP_CUR = POP_ITEMS.length - 1;
+        if (POP_CUR >= POP_ITEMS.length) POP_CUR = 0;
+        var nodes = POP.querySelectorAll(".pi");
+        for (var i = 0; i < nodes.length; i++) nodes[i].classList.toggle("sel", i === POP_CUR);
+        if (nodes[POP_CUR] && nodes[POP_CUR].scrollIntoView) nodes[POP_CUR].scrollIntoView({block: "nearest"});
+      }
+    });
+    inp.addEventListener("blur", function(){
+      var self = this;
+      self.parentNode.classList.remove("open");
+      setTimeout(function(){ if (POP_INPUT === self) hidePop(); }, 150);
+    });
+  });
+  document.addEventListener("mousedown", function(e){
+    if (!POP || !POP.classList.contains("on")) return;
+    var t = e.target;
+    while (t) { if (t === POP) return; t = t.parentNode; }
+    if (e.target && e.target.getAttribute && e.target.getAttribute("data-dl")) return;
+    hidePop();
+  });
+}
+
+/* ---------------- 行政区划三级联动 ---------------- */
+function findProv(name){
+  for (var i = 0; i < DISTRICTS.length; i++) if (DISTRICTS[i].name === name) return DISTRICTS[i];
+  return null;
+}
+function findCity(prov, name){
+  if (!prov) return null;
+  var cs = prov.cities || [];
+  for (var i = 0; i < cs.length; i++) if (cs[i].name === name) return cs[i];
+  return null;
+}
+function bindArea(p){
+  var prov = $("#" + p + "Prov"), city = $("#" + p + "City"), dist = $("#" + p + "Dist");
+  if (!prov || !city || !dist) return;
+  prov.addEventListener("change", function(){ refreshCity(p, true); });
+  prov.addEventListener("input", function(){ refreshCity(p, true); });
+  prov.addEventListener("blur", function(){ refreshCity(p, false); });
+  city.addEventListener("change", function(){ refreshDist(p, true); });
+  city.addEventListener("input", function(){ refreshDist(p, true); });
+  city.addEventListener("blur", function(){ refreshDist(p, false); });
+}
+function uniqName(arr){
+  var seen = {}, out = [];
+  for (var i = 0; i < arr.length; i++) { var n = arr[i].name || arr[i]; if (!seen[n]) { seen[n] = 1; out.push(n); } }
+  return out;
+}
+function allCities(){
+  var a = []; for (var i = 0; i < DISTRICTS.length; i++) a = a.concat(DISTRICTS[i].cities || []); return a;
+}
+function allDists(){
+  var a = [], cs = allCities();
+  for (var i = 0; i < cs.length; i++) a = a.concat(cs[i].districts || []);
+  return a;
+}
+function refreshCity(p, clear){
+  var pre = "#dl" + (p === "id" ? "Id" : "Biz");
+  var prov = findProv($("#" + p + "Prov").value.trim());
+  if (prov) {
+    fillList(pre + "City", [RANDOM_TEXT].concat(listOf(prov.cities)));
+    if (clear) { $("#" + p + "City").value = RANDOM_TEXT; $("#" + p + "Dist").value = RANDOM_TEXT; }
+  } else {
+    var ck = pre.replace("#dl", "dl") + "City";
+    if (!LISTS[ck] || !LISTS[ck].length) fillList(pre + "City", [RANDOM_TEXT].concat(uniqName(allCities())));
+  }
+  refreshDist(p, clear);
+}
+function refreshDist(p, clear){
+  var pre = "#dl" + (p === "id" ? "Id" : "Biz");
+  var prov = findProv($("#" + p + "Prov").value.trim());
+  var city = findCity(prov, $("#" + p + "City").value.trim());
+  if (city) {
+    fillList(pre + "Dist", [RANDOM_TEXT].concat(listOf(city.districts)));
+    if (clear) $("#" + p + "Dist").value = RANDOM_TEXT;
+  } else {
+    fillList(pre + "Dist", [RANDOM_TEXT]);
+    $("#" + p + "Dist").value = RANDOM_TEXT;
+  }
+}
+function nr(v){ v = String(v == null ? "" : v).trim(); return (v === RANDOM_TEXT || v === "随机" || v === "不限") ? "" : v; }
+function areaCode(p){
+  var prov = findProv(nr($("#" + p + "Prov").value));
+  if (!prov) return {prov: "", city: "", dist: ""};
+  var city = findCity(prov, nr($("#" + p + "City").value));
+  var dname = nr($("#" + p + "Dist").value), dcode = "";
+  if (city) (city.districts || []).forEach(function(d){ if (d.name === dname) dcode = d.code; });
+  return {prov: prov.code, city: city ? city.code : "", dist: dcode || (city && !dname ? city.code : "")};
+}
+
+/* ---------------- 出生日期 ---------------- */
+function fillDate(){
+  var ys = [], now = new Date().getFullYear() + 10;
+  for (var y = now; y >= 1900; y--) ys.push(String(y));
+  fillList("#dlYear", [RANDOM_TEXT].concat(ys));
+  var ms = []; for (var m = 1; m <= 12; m++) ms.push(pad2(m));
+  fillList("#dlMon", [RANDOM_TEXT].concat(ms));
+  var ds = []; for (var d = 1; d <= 31; d++) ds.push(pad2(d));
+  fillList("#dlDay", [RANDOM_TEXT].concat(ds));
+}
+function pad2(v){ v = String(v || "").replace(/\D/g, ""); while (v.length < 2) v = "0" + v; return v.slice(-2); }
+function birthText(){
+  var y = nr($("#idYear").value).replace(/\D/g, "");
+  var m = nr($("#idMon").value).replace(/\D/g, "");
+  var d = nr($("#idDay").value).replace(/\D/g, "");
+  if (!y) return "";
+  return y + pad2(m || "1") + pad2(d || "1");
+}
+
+/* ---------------- 输出框点击复制 ---------------- */
+function bindOut(el, label){
+  if (!el) return;
+  /* 输出框可手动输入/修改；双击复制，避免与手输冲突 */
+  el.addEventListener("dblclick", function(){ this.select(); copyText(this.value, label); });
+  el.addEventListener("keydown", function(e){ if (e.key === "Enter") { this.blur(); } });
+  el.addEventListener("blur", function(){
+    var v = String(this.value || "").replace(/[\s\u3000]/g, "").toUpperCase();
+    if (this.id === "outId") v = v.replace(/[^0-9X]/g, "");
+    this.value = v;
+  });
+}
+
+/* ---------------- 号码生成 ---------------- */
+function genOne(type, extra, outEl){
+  var body = extra || {};
+  body.type = type;
+  body.count = 1;
+  return postJson("generate", body).then(function(j){
+    if (!j || !j.ok) throw new Error((j && j.error) || "生成失败");
+    var txt = (j.codes || []).join("\n");
+    if (outEl) outEl.value = txt;
+    return txt;
+  });
+}
+function withBtn(btn, fn){
+  if (btn) btn.disabled = true;
+  return fn().catch(function(e){
+    toast((e && e.message) || "生成失败", true);
+  }).then(function(){ if (btn) btn.disabled = false; });
+}
+
+/* ---------------- 证件照 ---------------- */
+function photoBody(useDefault){
+  var sexRaw = nr($("#idSex").value);
+  if (sexRaw === "男" || sexRaw === "女" || sexRaw === "1" || sexRaw === "2") { /* 合法值 */ }
+  else { sexRaw = ""; }
+  return {
+    name: ($("#pName").value || "").trim(),
+    sex: sexRaw,
+    nation: $("#idNation").value.trim() || "汉",
+    birth: birthText(),
+    addr: ($("#pAddr").value || "").trim(),
+    idn: ($("#outId").value || "").trim(),
+    org: ($("#pOrg").value || "").trim(),
+    life: ($("#pLife").value || "").trim(),
+    auto_cut: useDefault ? false : $("#cutChk").classList.contains("on"),
+    tolerance: parseInt($("#tol").value, 10) || 60,
+    color: "both",
+    format: "jpg",
+    avatar: (useDefault || !AVATAR) ? "" : AVATAR
+  };
+}
+function makePhoto(useDefault){
+  var body = photoBody(useDefault);
+  var idn = body.idn.replace(/[^0-9Xx]/g, "").toUpperCase();
+  if (idn) { $("#outId").value = idn; body.idn = idn; }
+  if (!body.idn) { toast("请先填写或生成身份证号码", true); return; }
+  if (!body.name) { toast("请填写姓名", true); return; }
+  var box = $("#phBox");
+  box.innerHTML = "";
+  $("#phInfo").textContent = "生成中…";
+  $("#maskPhoto").classList.add("on");
+  postJson("photo", body).then(function(j){
+    if (!j || !j.ok) throw new Error((j && j.error) || "生成失败");
+    renderPhotos(j.images || [], j.info || {}, body.name);
+  }).catch(function(e){
+    $("#phInfo").textContent = "生成失败：" + ((e && e.message) || "网络异常");
+  });
+}
+function b64Blob(b64, mime){
+  var bin = atob(b64), len = bin.length, buf = new Uint8Array(len);
+  for (var i = 0; i < len; i++) buf[i] = bin.charCodeAt(i);
+  return new Blob([buf], {type: mime || "application/octet-stream"});
+}
+function fmtSize(n){
+  if (!n && n !== 0) return "-";
+  if (n < 1024) return n + " B";
+  if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+  return (n / 1048576).toFixed(2) + " MB";
+}
+function renderPhotos(images, info, name){
+  var box = $("#phBox");
+  box.innerHTML = images.map(function(img, i){
+    var fname = (name || "证件照") + "_" + (img.label || img.kind || i) + "." + (img.ext || "jpg");
+    return '<figure><img alt="' + esc(fname) + '" src="data:' + esc(img.mime || "image/jpeg") +
+      ";base64," + img.data + '"><figcaption><span>' + esc(fname) + "<br>" + fmtSize(img.size) +
+      " · " + (img.width || "") + "×" + (img.height || "") + "</span>" +
+      '<button data-dl="' + i + '">下载</button></figcaption></figure>';
+  }).join("");
+  $all("[data-dl]", box).forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var img = images[parseInt(btn.getAttribute("data-dl"), 10)];
+      if (!img) return;
+      var nm = (name || "证件照") + "_" + (img.label || img.kind || "photo") + "." + (img.ext || "jpg");
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(b64Blob(img.data, img.mime));
+      a.download = nm;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    });
+  });
+  var parts = [];
+  if (info && info.applied != null) parts.push("自动抠图：" + (info.applied ? "已应用" : "未应用"));
+  if (info && info.reason) parts.push("说明：" + info.reason);
+  if (info && info.avatar) parts.push("头像：" + info.avatar);
+  if (info && info.elapsed_ms != null) parts.push("耗时 " + (info.elapsed_ms / 1000).toFixed(2) + "s");
+  parts.push("共 " + images.length + " 张，点击「下载」保存到浏览器下载目录");
+  $("#phInfo").textContent = parts.join(" · ");
+}
+
+/* ---------------- 通用弹层 ---------------- */
+function openDlg(title, html, w, h){
+  $("#dlgTitle").textContent = title || "提示";
+  $("#dlgBody").innerHTML = html || "";
+  var d = $("#dlg");
+  d.classList.remove("dlg-src");
+  d.style.height = "auto";
+  d.style.width = (w || 880) + "px";
+  d.style.left = Math.round((1308 - (w || 880)) / 2) + "px";
+  d.style.minHeight = (h || 220) + "px";
+  /* 清掉上一弹层注入在 foot 的动作按钮（数据来源页专用） */
+  $all(".foot [data-dlg-act]", d).forEach(function(b){ b.remove(); });
+  $("#mask").classList.add("on");
+  return d;
+}
+function closeDlg(){ $("#mask").classList.remove("on"); }
+
+/* ---------------- 数据来源与联网更新 ---------------- */
+var TIER_CLASS = {official: "dsc-t1", official_aux: "dsc-t2",
+                  aux_fill: "dsc-t3", aux: "dsc-t4"};
+function shortLink(u){ return String(u || "").replace(/^https?:\/\//, "").replace(/\/+$/, ""); }
+function reloadMeta(){
+  return Promise.all([getJson("districts"), getJson("meta")]).then(function(res){
+    DISTRICTS = (res[0] && res[0].provinces) || [];
+    META = res[1] || META;
+    applyMeta();
+  });
+}
+function syncData(btn){
+  btn.disabled = true; btn.textContent = "更新中…";
+  postJson("update/sync", {}).then(function(r){
+    if (!r || !r.ok) throw new Error((r && r.error) || "更新失败");
+    toast("数据更新完成，已重新载入");
+    return reloadMeta();
+  }).catch(function(e){ toast((e && e.message) || "更新失败", true); })
+    .then(function(){ renderSources(); });
+}
+function resetData(btn){
+  btn.disabled = true; btn.textContent = "恢复中…";
+  postJson("data/reset", {}).then(function(r){
+    if (!r || !r.ok) throw new Error((r && r.error) || "恢复失败");
+    toast("已恢复内置数据");
+    return reloadMeta();
+  }).catch(function(e){ toast((e && e.message) || "恢复失败", true); })
+    .then(function(){ renderSources(); });
+}
+function renderSources(){
+  var m = META || {};
+  var rows = m.sources || [];
+  var body = $("#dlgBody");
+  body.innerHTML =
+    '<div class="dsrc-p">' + esc(m.source_policy || "") + "</div>" +
+    '<div class="dsrc-l">' + esc(m.tier_legend || "") + "</div>" +
+    '<table class="dsrc"><colgroup><col style="width:86px"><col style="width:124px">' +
+    '<col style="width:350px"><col style="width:88px"><col style="width:164px">' +
+    '<col style="width:112px"></colgroup><thead><tr><th>数据类别</th><th>来源名称</th>' +
+    "<th>来源链接</th><th>来源性质</th><th>记录数</th><th>生效版本日期</th></tr></thead><tbody>" +
+    rows.map(function(r){
+      return "<tr><td>" + esc(r.name || "") + "</td><td>" + esc(r.source || "") +
+        '</td><td><span class="dsc-link" data-url="' + esc(r.link || "") + '">' +
+        esc(shortLink(r.link || "")) + "</span></td>" +
+        '<td><span class="' + (TIER_CLASS[r.tier] || "") + '">' + esc(r.tier_text || "") +
+        "</span></td><td>" + esc(r.count || "") + "</td><td>" + esc(r.version || "") +
+        "</td></tr>";
+    }).join("") + "</tbody></table>";
+  $all(".dsc-link", body).forEach(function(el){
+    el.addEventListener("click", function(){ copyText(el.getAttribute("data-url") || "", "来源链接"); });
+  });
+}
+function srcFootActions(){
+  var foot = $("#dlg .foot"), close = $("#dlgClose");
+  if (!foot || !close) return;
+  var sync = document.createElement("button");
+  sync.setAttribute("data-dlg-act", "sync");
+  sync.textContent = "立即联网更新";
+  sync.addEventListener("click", function(){ syncData(sync); });
+  var reset = document.createElement("button");
+  reset.className = "gray";
+  reset.setAttribute("data-dlg-act", "reset");
+  reset.textContent = "恢复内置数据";
+  reset.addEventListener("click", function(){ resetData(reset); });
+  foot.insertBefore(reset, close);
+  foot.insertBefore(sync, reset);
+}
+function openSrcDlg(){
+  var d = openDlg("数据来源与联网更新", "", 1000, 0);
+  d.classList.add("dlg-src");
+  d.style.minHeight = "0px";
+  renderSources();
+  srcFootActions();
+  requestAnimationFrame(function(){
+    d.style.top = Math.max(36, Math.round((706 - d.offsetHeight) / 2)) + "px";
+  });
+}
+
+/* ---------------- 检查更新 ---------------- */
+function checkUpdate(){
+  toast("正在检查更新…");
+  getJson("update/status").then(function(j){
+    if (!j || !j.ok) throw new Error((j && j.error) || "检查失败");
+    var newer = !!j.is_newer;
+    var html = "当前版本：<b>" + esc(j.current || "") + "</b>（应用包 " + esc(j.pkg_version || "-") + "）<br>" +
+      "最新版本：<b>" + esc(j.tag || j.version || "-") + "</b>" +
+      (newer ? '　<span style="color:#C0392B;font-weight:700">有可用更新</span>' : '　<span style="color:#2F6FD0">已是最新</span>') +
+      (j.published ? "<br>发布时间：" + esc(j.published) : "") +
+      (j.notes ? '<br><br><b>更新说明</b><br>' + esc(j.notes).replace(/\n/g, "<br>") : "") +
+      '<br><br>发布页：<span style="color:#1A5FB4">' + esc(j.page || "") + '</span>' +
+      '<div style="margin-top:10px"><button class="btn" id="uCopy" style="position:static;width:132px;height:28px">复制发布页链接</button></div>';
+    openDlg("检查更新", html, 760, 260);
+    var cp = $("#uCopy");
+    if (cp) cp.addEventListener("click", function(){ copyText(j.page || "", "发布页"); });
+  }).catch(function(e){
+    toast("检查更新失败：" + ((e && e.message) || "网络异常"), true);
+  });
+}
+
+/* ---------------- 关于 ---------------- */
+function showAbout(){
+  var m = META || {};
+  var html = "软件：<b>证件号生成器</b>　" + esc(m.version_tag || "V3.2.5") +
+    "<br>应用包（fnOS FPK）：<b>" + esc(m.pkg_version || "-") + "</b>" +
+    "<br>项目仓库：<span style=\"color:#1A5FB4\">" + esc(m.repo_url || REPO_URL) + "</span>" +
+    "<br>数据：" + esc(m.district_version || "") + " 区划 " + (m.district_count || 0) + " 个区县码 · " +
+    (m.bank_count || 0) + " 家银行" +
+    '<br><br><span style="color:#C0392B">' + esc(m.disclaimer || "") + "</span>" +
+    '<div style="margin-top:10px"><button class="btn" id="abCopy" style="position:static;width:132px;height:28px">复制仓库链接</button></div>';
+  openDlg("关于", html, 760, 300);
+  var cp = $("#abCopy");
+  if (cp) cp.addEventListener("click", function(){ copyText(m.repo_url || REPO_URL, "仓库"); });
+}
+
+/* ---------------- 重置 ---------------- */
+var DEFAULTS = {name: "张　三", nation: "汉", org: "大同市公安局",
+                life: "2010.02.03-2025.04.30", addr: "花果山水帘洞示范区测试路 1 号",
+                tol: "60", cut: true, dash: true};
+function resetAll(){
+  /* 结果输出框清空 */
+  ["#outId", "#outScc", "#outBiz", "#outOrg", "#outPhone", "#outBank"].forEach(function(s){
+    var el = $(s); if (el) el.value = "";
+  });
+  /* 地区 / 出生日期 / 性别 / 运营商 / 银行 / 卡类型 → 随机（与桌面版一致） */
+  ["#idProv", "#idCity", "#idDist", "#idYear", "#idMon", "#idDay", "#idSex",
+   "#bizProv", "#bizCity", "#bizDist",
+   "#phProv", "#phCity", "#phIsp", "#bkBank", "#bkType"].forEach(function(s){
+    var el = $(s); if (el) el.value = RANDOM_TEXT;
+  });
+  /* 固定默认值 */
+  $("#pName").value = DEFAULTS.name;
+  $("#idNation").value = DEFAULTS.nation;
+  $("#pOrg").value = DEFAULTS.org;
+  $("#pLife").value = DEFAULTS.life;
+  $("#pAddr").value = DEFAULTS.addr;
+  $("#tol").value = DEFAULTS.tol;
+  $("#tolNum").textContent = TOL_TIP(60);
+  $("#cutChk").classList.add("on");
+  $("#orgDash").classList.add("on");
+  AVATAR = "";
+  $("#pAvatar").value = "（内置默认头像 ico.ico）";
+  $("#maskPhoto").classList.remove("on");
+  hidePop();
+  /* 下级候选回到“全国可选” */
+  fillList("#dlIdCity", [RANDOM_TEXT].concat(uniqName(allCities())));
+  fillList("#dlIdDist", [RANDOM_TEXT]);
+  fillList("#dlBizCity", [RANDOM_TEXT].concat(uniqName(allCities())));
+  fillList("#dlBizDist", [RANDOM_TEXT]);
+  fillList("#dlPhCity", [RANDOM_TEXT]);
+  toast("已重置为默认值");
+}
+
+/* ---------------- 元数据应用 ---------------- */
+function applyMeta(){
+  if (!META) return;
+  var m = META;
+  $("#hdrVer").textContent = m.version_tag || ("V" + m.version);
+  $("#idNote").textContent = "18 位 · GB 11643-1999 · 证件照彩色 + 黑白 → 浏览器下载目录";
+  fillList("#dlSex", [RANDOM_TEXT, "男", "女"]);
+  fillList("#dlNation", listOf(m.nations));
+  fillList("#dlIsp", [RANDOM_TEXT].concat(listOf(m.phone_isps) || ["移动", "联通", "电信", "广电", "虚拟"]));
+  var types = m.card_types || [{code:"DC",name:"借记卡"},{code:"CC",name:"信用卡"},{code:"SCC",name:"准贷记卡"},{code:"PC",name:"预付费卡"}];
+  fillList("#dlBkType", [RANDOM_TEXT].concat(types.map(function(t){ return typeof t === "string" ? t : (t.name || t.code); })));
+  var banks = (m.banks || []).map(function(b){ return b.name || b.bank || ""; }).filter(function(x){ return !!x; });
+  var seen = {}; banks = banks.filter(function(n){ if (seen[n]) return false; seen[n] = 1; return true; });
+  banks.sort(function(a, b){ return a.localeCompare(b, "zh-Hans-CN"); });
+  fillList("#dlBank", [RANDOM_TEXT].concat(banks));
+  fillList("#dlPhProv", [RANDOM_TEXT].concat(listOf(m.phone)));
+  var provs = DISTRICTS.map(function(p){ return {name: p.name}; });
+  fillList("#dlIdProv", [RANDOM_TEXT].concat(provs));
+  fillList("#dlBizProv", [RANDOM_TEXT].concat(provs));
+  if (m.disclaimer) setTip(m.disclaimer);
+}
+
+/* ---------------- 免责声明滚动 ---------------- */
+function setTip(text){
+  var run = $("#tipRun");
+  run.textContent = text || "";
+  run.style.transition = "none";
+  run.style.transform = "translateX(0)";
+  var w = run.offsetWidth;
+  if (w <= 1300) return;
+  var dur = Math.max(24, Math.round(w / 60));
+  run.style.transition = "transform " + dur + "s linear";
+  setTimeout(function(){ run.style.transform = "translateX(-" + (w + 40) + "px)"; }, 3000);
+  var tip = $("#tip");
+  tip.addEventListener("mouseenter", function(){ run.style.transition = "none"; });
+  tip.addEventListener("mouseleave", function(){
+    run.style.transition = "transform " + dur + "s linear";
+    run.style.transform = "translateX(-" + (w + 40) + "px)";
+  });
+}
+
+/* ---------------- 自适应缩放 ---------------- */
+function fit(){
+  var stage = $("#stage");
+  var w = window.innerWidth, h = window.innerHeight;
+  var s = Math.min(1, w / 1308, h / 706);
+  stage.style.transform = "translate(" + Math.round((w - 1308 * s) / 2) + "px," +
+    Math.round((h - 706 * s) / 2) + "px) scale(" + s + ")";
+}
+
+/* ---------------- 事件 ---------------- */
+function initEvents(){
+  /* 企业三行 */
+  function bizBody(extra){
+    var a = areaCode("biz"), b = {prov: a.prov, city: a.city, dist: a.dist};
+    if (extra) for (var k in extra) b[k] = extra[k];
+    return b;
+  }
+  $("#genScc").addEventListener("click", function(){
+    var b = this;
+    withBtn(b, function(){ return genOne("scc", bizBody(), $("#outScc")); }).then(function(){ toast("统一社会信用代码已生成"); });
+  });
+  $("#genBiz").addEventListener("click", function(){
+    var b = this;
+    withBtn(b, function(){ return genOne("biz", bizBody(), $("#outBiz")); }).then(function(){ toast("营业执照注册号已生成"); });
+  });
+  $("#genOrg").addEventListener("click", function(){
+    var b = this, fmt = $("#orgDash").classList.contains("on") ? "dash" : "plain";
+    withBtn(b, function(){ return genOne("org", bizBody({format: fmt}), $("#outOrg")); }).then(function(){ toast("组织机构代码已生成"); });
+  });
+
+  /* 身份证 */
+  $("#genId").addEventListener("click", function(){
+    var b = this, a = areaCode("id");
+    withBtn(b, function(){
+      return genOne("id", {
+        prov: a.prov, city: a.city, dist: a.dist,
+        birthday: birthText(), sex: nr($("#idSex").value)
+      }, $("#outId"));
+    }).then(function(){ toast("身份证号码已生成"); });
+  });
+
+  /* 手机号 */
+  function refreshPhoneCity(clear){
+    var name = nr($("#phProv").value), prov = null;
+    (META && META.phone || []).forEach(function(p){ if (p.name === name) prov = p; });
+    if (prov) {
+      fillList("#dlPhCity", [RANDOM_TEXT].concat(listOf(prov.cities)));
+      if (clear) $("#phCity").value = RANDOM_TEXT;
+    } else {
+      fillList("#dlPhCity", [RANDOM_TEXT]);
+      $("#phCity").value = RANDOM_TEXT;
+    }
+  }
+  $("#phProv").addEventListener("change", function(){ refreshPhoneCity(true); });
+  $("#phProv").addEventListener("input", function(){ refreshPhoneCity(true); });
+  $("#phProv").addEventListener("blur", function(){ refreshPhoneCity(false); });
+  $("#genPhone").addEventListener("click", function(){
+    var b = this;
+    withBtn(b, function(){
+      return genOne("phone", {
+        phone_prov: nr($("#phProv").value),
+        phone_city: nr($("#phCity").value),
+        isp: nr($("#phIsp").value)
+      }, $("#outPhone"));
+    }).then(function(){ toast("手机号已生成"); });
+  });
+
+  /* 银行卡 */
+  $("#genBank").addEventListener("click", function(){
+    var b = this;
+    var bankName = $("#bkBank").value.trim(), bankCode = "", code2 = "";
+    (META && META.banks || []).forEach(function(x){ if ((x.name || x.bank) === bankName) bankCode = x.code || bankName; });
+    var tname = $("#bkType").value.trim();
+    ((META && META.card_types) || []).forEach(function(t){ if ((t.name || t) === tname) code2 = t.code || tname; });
+    withBtn(b, function(){
+      return genOne("bank", {bank: bankCode, card_type: code2}, $("#outBank"));
+    }).then(function(){ toast("银行卡号已生成"); });
+  });
+
+  /* 有效期限规范化（回车 / 失焦） */
+  function normDate(t){
+    t = String(t || "").replace(/[^\d]/g, "");
+    if (t.length === 8) return t.slice(0,4) + "." + t.slice(4,6) + "." + t.slice(6,8);
+    var m = t.match(/^(\d{4})(\d{1,2})?(\d{1,2})?$/);
+    if (!m) return null;
+    function p2(x, dft){ x = x || dft; while (x.length < 2) x = "0" + x; return x; }
+    return m[1] + "." + p2(m[2], "1") + "." + p2(m[3], "1");
+  }
+  function normLife(){
+    var el = $("#pLife"), v = (el.value || "").trim();
+    if (!v) return;
+    var parts = v.split(/[-~～至到—－]+/);
+    if (parts.length === 2) {
+      var a = normDate(parts[0]), b = normDate(parts[1]);
+      if (a && b) el.value = a + "-" + b;
+    }
+  }
+  $("#pLife").addEventListener("blur", normLife);
+  $("#pLife").addEventListener("keydown", function(e){ if (e.key === "Enter") normLife(); });
+
+  /* 复选 */
+  [["#cutChk"], ["#orgDash"]].forEach(function(pair){
+    var el = $(pair[0]);
+    el.addEventListener("click", function(){ this.classList.toggle("on"); });
+  });
+
+  /* 容差 */
+  $("#tol").addEventListener("input", function(){ $("#tolNum").textContent = TOL_TIP(parseInt(this.value, 10) || 60); });
+
+  /* 头像 */
+  $("#btnPick").addEventListener("click", function(){ $("#fileAvatar").click(); });
+  $("#fileAvatar").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (f.size > 8 * 1024 * 1024) { toast("图片超过 8MB，请换一张", true); this.value = ""; return; }
+    var fr = new FileReader();
+    fr.onload = function(){
+      var s = String(fr.result || "");
+      AVATAR = s.indexOf(",") >= 0 ? s.slice(s.indexOf(",") + 1) : s;
+      $("#pAvatar").value = f.name;
+      toast("已选择头像：" + f.name);
+    };
+    fr.readAsDataURL(f);
+    this.value = "";
+  });
+  $("#btnAvatarDef").addEventListener("click", function(){
+    AVATAR = "";
+    $("#pAvatar").value = "（内置默认头像 ico.ico）";
+    toast("已恢复内置默认头像");
+  });
+  $("#btnPhoto").addEventListener("click", function(){ makePhoto(false); });
+  $("#btnPhotoDef").addEventListener("click", function(){ makePhoto(true); });
+  $("#phClose").addEventListener("click", function(){ $("#maskPhoto").classList.remove("on"); });
+
+  /* 输出框复制 */
+  bindOut($("#outId"), "身份证号");
+  bindOut($("#outScc"), "统一社会信用代码");
+  bindOut($("#outBiz"), "营业执照注册号");
+  bindOut($("#outOrg"), "组织机构代码");
+  bindOut($("#outPhone"), "手机号");
+  bindOut($("#outBank"), "银行卡号");
+
+  /* 顶部按钮 */
+  $("#btnData").addEventListener("click", function(){ openSrcDlg(); });
+  $("#btnAbout").addEventListener("click", showAbout);
+  $("#btnReset").addEventListener("click", resetAll);
+  $("#dlgClose").addEventListener("click", closeDlg);
+  $("#mask").addEventListener("click", function(e){ if (e.target === this) closeDlg(); });
+
+  /* 底部链接（不新建标签页：点击复制地址） */
+  $("#lnkRepo").addEventListener("click", function(){ copyText(REPO_URL, "项目仓库"); });
+  $("#lnkFb").addEventListener("click", function(){ copyText(FEEDBACK_URL, "问题反馈地址"); });
+  $("#lnkUpd").addEventListener("click", checkUpdate);
+
+  /* 自定义下拉面板（替代 <datalist>，兼容 fnOS iframe/WebView） */
+  bindCombos();
+
+  window.addEventListener("resize", fit);
+}
+
+/* ---------------- 启动 ---------------- */
+function initAreas(){
+  /* 与桌面版一致：未选省时市给全量候选，区县只保留「随机」，选市后再展开 */
+  fillList("#dlIdCity", [RANDOM_TEXT].concat(uniqName(allCities())));
+  fillList("#dlIdDist", [RANDOM_TEXT]);
+  fillList("#dlBizCity", [RANDOM_TEXT].concat(uniqName(allCities())));
+  fillList("#dlBizDist", [RANDOM_TEXT]);
+  fillList("#dlPhCity", [RANDOM_TEXT]);
+}
+function boot(){
+  spreadLabels();
+  fillDate();
+  initEvents();
+  fit();
+  Promise.all([getJson("districts"), getJson("meta")]).then(function(res){
+    DISTRICTS = (res[0] && res[0].provinces) || [];
+    META = res[1] || null;
+    if (!DISTRICTS.length) throw new Error("行政区划数据为空");
+    if (META && META.repo_url) REPO_URL = META.repo_url;
+    if (META && META.release_page) FEEDBACK_URL = REPO_URL + "/issues/new";
+    var provs = DISTRICTS.map(function(p){ return {name: p.name}; });
+    fillList("#dlIdProv", provs);
+    fillList("#dlBizProv", provs);
+    applyMeta();
+    bindArea("id");
+    bindArea("biz");
+    initAreas();
+  }).catch(function(e){
+    toast("初始化失败：" + ((e && e.message) || "网络异常") + "（服务未就绪时请刷新）", true);
+    applyMeta();
+    initAreas();
+    bindArea("id");
+    bindArea("biz");
+  });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+else boot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# 打包生成的 vendor（Pillow 预编译扩展，约 29 MB），按 README 说明本地生成
+server/vendor/
+
+# 构建产物
+dist/
+*.fpk
+
+# Python 缓存
+__pycache__/
+*.pyc

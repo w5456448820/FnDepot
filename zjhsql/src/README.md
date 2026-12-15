@@ -1,0 +1,89 @@
+# zjhsql 飞牛 fnOS 应用源码（FPK）
+
+本目录是「证件号生成器」（appname `zjhsql`）飞牛 fnOS 第三方应用 **FPK 安装包的构建源码**，
+对应的发布包位于上级目录：当前版本 [`../zjhsql-1.1.5-all.fpk`](../zjhsql-1.1.5-all.fpk)，
+历史版本在 [`../history/`](../history/)。
+
+源码抽取自桌面版 [id-number-generator](https://github.com/w5456448820/id-number-generator) V3.2.5：
+桌面 Tkinter 界面由单页 Web 界面（`www/index.html`）替代，服务端由 Python 标准库 HTTP 服务
+（`server/server.py`）承载，证件照功能用包内 Pillow 实现，均为离线可用。
+
+## 目录结构
+
+```
+src/
+├── manifest              # FPK 元信息模板（version / checksum 打包时由脚本写入）
+├── ICON.PNG              # 应用图标（128）
+├── ICON_256.PNG          # 应用图标（256）
+├── cmd/                  # 生命周期脚本：install / upgrade / uninstall / config 的 init 与 callback
+├── config/               # privilege、resource 资源声明
+├── wizard/install        # 安装向导页
+├── ui/config             # 飞牛桌面入口（type=iframe，在桌面窗口内打开）
+├── www/                  # 前端页面（index.html 为唯一正式页面，_probe.html 为调试探针页）
+├── server/
+│   ├── server.py         # HTTP 服务与路由（默认端口 23180）
+│   ├── idgen.py          # 号码生成与校验位算法（GB 32100 / GB 11643 / ISO 7064 / Luhn）
+│   ├── datasync.py       # 行政区划、银行 BIN、手机号段、民族代码四类数据联网更新
+│   ├── photosvc.py       # 证件照生成服务（彩色 / 黑白、抠图、JPEG / PNG）
+│   ├── pylib.py          # 通用工具
+│   ├── photo/            # 抠图与排版实现 + 字体、默认头像素材
+│   ├── *.json            # 内置数据（行政区划、民族、手机号段、银行 BIN）
+│   └── vendor/           # Pillow 预编译扩展（不入 Git，见下）
+└── build/
+    ├── build_fpk.py      # 打包脚本（生成 zjhsql-<version>-all.fpk）
+    └── check_elf_deps.py # vendor 共享库 DT_NEEDED 依赖自检
+```
+
+## vendor 依赖准备（必做，首次构建）
+
+`server/vendor` 提供 x86_64 的 Pillow 预编译扩展，使证件照功能在 fnOS 上无需 pip 即可用。
+该目录含 29 MB 二进制，**不纳入 Git**，需要按下述方式生成后放在 `server/vendor/cp311`、
+`server/vendor/cp312`：
+
+1. 下载 Pillow 13.0.0 的 manylinux x86_64 wheel：
+   - `pillow-13.0.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`
+   - `pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`
+2. 解压 wheel，把其中的 `PIL/` 与 `pillow.libs/` 放到 `server/vendor/<cpXXX>/`，剔除 `.pyc`、
+   `tests` 等非运行必需内容（裁剪后每个 cp 约 14.5 MB）。
+3. 运行依赖自检，确认 cp311 / cp312 的 `.so` 依赖闭合（尤其 `_imaging.so` 对
+   `libxcb` / `libXau` 的硬依赖，1.1.0 曾因缺这两个库导致证件照不可用）：
+
+   ```bash
+   python build/check_elf_deps.py
+   ```
+
+> 需要 wheel 目录时可用环境变量 `ZJHSLQ_WHEELS` 指定，脚本会额外打印 wheel 内 libxcb 依赖。
+
+## 打包
+
+```bash
+python build/build_fpk.py                       # 版本取 src/manifest 的 version
+python build/build_fpk.py --version 1.1.6       # 指定版本
+python build/build_fpk.py -o ../dist            # 指定输出目录（默认 <src 上级>/dist）
+```
+
+脚本按 FnDepot / fnOS FPK 规范组装：`app.tgz`（config、server、ui、www）+ 顶层 `cmd`、`config`、
+`wizard`、`manifest`、`ICON*.PNG`；时间戳固定，同一输入可复现同一哈希。打包前会做 vendor
+依赖自检，缺库直接中止。
+
+## 可复现性校验
+
+用本目录源码 + 上述 Pillow 13.0.0 wheel 生成的 vendor 打包 1.1.5，产物与仓库内发布包
+字节一致：
+
+| 产物 | 大小（Bytes） | SHA256 |
+| --- | --- | --- |
+| `zjhsql-1.1.5-all.fpk` | 11952646 | `70a78c288da39aeae1cf88d2bc452ca8f9933b1b91816a5763206d5cc4a500f8` |
+
+即 1.1.5 可完整追溯到本目录源码，构建过程无人工替换文件。
+
+## 架构说明
+
+- 包内 `platform=all` 单包分发。`server/vendor` 仅含 x86_64 的 Pillow 扩展：x86_64 设备
+  开箱即用；arm 设备需系统自带 Pillow 才有证件照功能，其余功能不受影响。
+- 已发布版本不可原地覆写：源码或包内容有任何变化，必须递增版本并登记 `fnpack.json`。
+
+## 合规声明
+
+所有证件号、信用代码、注册号、手机号、银行卡号均为**随机虚构**，仅供软件开发测试、
+系统联调与数据脱敏演示使用，不具备真实法律效力。
