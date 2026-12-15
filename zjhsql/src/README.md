@@ -15,6 +15,7 @@ src/
 ├── manifest              # FPK 元信息模板（version / checksum 打包时由脚本写入）
 ├── ICON.PNG              # 应用图标（128）
 ├── ICON_256.PNG          # 应用图标（256）
+├── VENDOR.md             # vendor 依赖来源与规模记录（不参与打包）
 ├── cmd/                  # 生命周期脚本：install / upgrade / uninstall / config 的 init 与 callback
 ├── config/               # privilege、resource 资源声明
 ├── wizard/install        # 安装向导页
@@ -28,31 +29,35 @@ src/
 │   ├── pylib.py          # 通用工具
 │   ├── photo/            # 抠图与排版实现 + 字体、默认头像素材
 │   ├── *.json            # 内置数据（行政区划、民族、手机号段、银行 BIN）
-│   └── vendor/           # Pillow 预编译扩展（不入 Git，见下）
+│   └── vendor/           # Pillow 预编译扩展 cp311 / cp312（已入库，见下）
 └── build/
     ├── build_fpk.py      # 打包脚本（生成 zjhsql-<version>-all.fpk）
     └── check_elf_deps.py # vendor 共享库 DT_NEEDED 依赖自检
 ```
 
-## vendor 依赖准备（必做，首次构建）
+## vendor 依赖（已随源码入库）
 
-`server/vendor` 提供 x86_64 的 Pillow 预编译扩展，使证件照功能在 fnOS 上无需 pip 即可用。
-该目录含 29 MB 二进制，**不纳入 Git**，需要按下述方式生成后放在 `server/vendor/cp311`、
-`server/vendor/cp312`：
+`server/vendor` 提供 x86_64 的 Pillow 13.0.0 预编译扩展（`cp311` / `cp312`，共 258 个文件、
+约 29.0 MB），使证件照功能在 fnOS 上无需 pip 即可用。该目录**已纳入 Git**，克隆仓库即可直接
+打包，无需额外准备依赖；来源 wheel 版本与文件规模记录在 `VENDOR.md`。
+
+打包前会强制做依赖自检，确认 cp311 / cp312 的 `.so` 依赖闭合（尤其 `_imaging.so` 对
+`libxcb` / `libXau` 的硬依赖，1.1.0 曾因缺这两个库导致证件照不可用）。单独运行：
+
+```bash
+python build/check_elf_deps.py
+```
+
+> 用环境变量 `ZJHSLQ_WHEELS` 指向 wheel 目录时，脚本会额外打印 wheel 内 libxcb 依赖。
+
+### 重新生成 vendor（仅升级 Pillow 或校验时需要）
 
 1. 下载 Pillow 13.0.0 的 manylinux x86_64 wheel：
    - `pillow-13.0.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`
    - `pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`
 2. 解压 wheel，把其中的 `PIL/` 与 `pillow.libs/` 放到 `server/vendor/<cpXXX>/`，剔除 `.pyc`、
    `tests` 等非运行必需内容（裁剪后每个 cp 约 14.5 MB）。
-3. 运行依赖自检，确认 cp311 / cp312 的 `.so` 依赖闭合（尤其 `_imaging.so` 对
-   `libxcb` / `libXau` 的硬依赖，1.1.0 曾因缺这两个库导致证件照不可用）：
-
-   ```bash
-   python build/check_elf_deps.py
-   ```
-
-> 需要 wheel 目录时可用环境变量 `ZJHSLQ_WHEELS` 指定，脚本会额外打印 wheel 内 libxcb 依赖。
+3. 重新运行上面的依赖自检，并打包比对 `zjhsql-1.1.5-all.fpk` 的 SHA256 是否仍与本目录一致。
 
 ## 打包
 
@@ -68,7 +73,7 @@ python build/build_fpk.py -o ../dist            # 指定输出目录（默认 <s
 
 ## 可复现性校验
 
-用本目录源码 + 上述 Pillow 13.0.0 wheel 生成的 vendor 打包 1.1.5，产物与仓库内发布包
+用本目录源码（含已入库的 `server/vendor`）打包 1.1.5，产物与仓库内发布包
 字节一致：
 
 | 产物 | 大小（Bytes） | SHA256 |

@@ -8,7 +8,7 @@
 
 - 收录 `zjhsql` 的飞牛 FPK 构建源码：`zjhsql/src/` 含 `manifest`、`cmd`、`config`、`wizard`、`ui`、`www`、`server`（服务端与证件照实现、内置数据、字体素材）与 `build/`（`build_fpk.py` 打包脚本、`check_elf_deps.py` vendor 依赖自检）。
 - 源码可复现发布包：用该源码 + Pillow 13.0.0 x86_64 预编译 `vendor` 打包 1.1.5，产物大小 11952646 Bytes、SHA256 `70a78c28…a500f8`，与仓库内 `zjhsql/zjhsql-1.1.5-all.fpk` 字节一致。
-- `server/vendor`（约 29 MB 二进制）不入库，由 `zjhsql/src/README.md` 说明生成方式；打包前强制做 ELF `DT_NEEDED` 自检，缺库中止。
+- `server/vendor`（Pillow 13.0.0 x86_64 预编译扩展，cp311 / cp312 共 258 个文件、约 29 MB）随源码入库，克隆即可打包，无需本地生成；来源 wheel 与规模记录在 `zjhsql/src/VENDOR.md`，`zjhsql/src/README.md` 保留重新生成步骤。打包前仍强制做 ELF `DT_NEEDED` 自检，缺库中止。
 - 安装包本体、`fnpack.json` 登记与各版本哈希均未变更。
 
 ## [1.1.5] - 2026-12-15

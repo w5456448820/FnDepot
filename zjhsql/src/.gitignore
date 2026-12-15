@@ -1,5 +1,5 @@
-# 打包生成的 vendor（Pillow 预编译扩展，约 29 MB），按 README 说明本地生成
-server/vendor/
+# Pillow 预编译扩展 vendor 已随源码入库（server/vendor），仅忽略其中的解释器缓存
+server/vendor/**/__pycache__/
 
 # 构建产物
 dist/

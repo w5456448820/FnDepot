@@ -78,7 +78,7 @@
     └── src/                          # 打包源码（飞牛 FPK 工程，见 src/README.md）
         ├── manifest
         ├── cmd/  config/  wizard/  ui/  www/
-        ├── server/                   # 服务端实现（vendor 不入库，本地按 README 生成）
+        ├── server/                   # 服务端实现（含 vendor 依赖，已入库）
         └── build/                    # build_fpk.py 打包脚本、check_elf_deps.py 依赖自检
 ```
 
@@ -89,8 +89,8 @@
 `zjhsql/src/` 为该应用 FPK 安装包的完整构建源码，发布包可由源码复现（同输入字节一致）：
 
 - 打包：`python build/build_fpk.py`（版本取 `manifest`，可用 `--version` 覆盖）
-- 依赖：`server/vendor` 为 Pillow 13.0.0 x86_64 预编译扩展，体积大不入库，按 `src/README.md` 生成后再打包
-- 校验：用源码打包 1.1.5 得到的大小与 SHA256 与仓库内 `zjhsql-1.1.5-all.fpk` 完全一致
+- 依赖：`server/vendor` 为 Pillow 13.0.0 x86_64 预编译扩展（cp311 / cp312，258 个文件约 29.0 MB），已随源码入库，克隆即可打包
+- 校验：用源码（含已入库 vendor）打包 1.1.5 得到的大小与 SHA256 与仓库内 `zjhsql-1.1.5-all.fpk` 完全一致
 
 ## 安装包校验
 
