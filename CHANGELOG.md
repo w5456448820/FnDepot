@@ -23,7 +23,7 @@
 - 打包前 ELF 自检：cp311 / cp312 缺失依赖均为空（x86_64 与 aarch64 混合后依赖闭合）。
 - 解包核验 1.1.6 包内 `server/vendor`：304 个文件、59.78 MB，x86_64 与 aarch64 扩展各 12 个，每 cp 目录含两架构 `pillow.libs`。
 - 可复现性：同源码连续两次独立打包产物一致（size 20504339、SHA256 `88af07dcb9b6f5020a4701088f114c460717ed69402686ad691f3925bafcf0e5`、`app.tgz` md5 `b9ffdcbffcc5072768c1f2d22f17206d`）。
-- 未做 arm 实机验证（本机无 arm 设备），arm 侧结论来自 ELF 依赖闭合与 CPython 扩展选择机制。
+- ARM 实机验证（fnOS ARM64）：1.1.6 在该环境安装并启动成功，Web 界面正常渲染；`/api/health` 返回 `pkg_version` 1.1.6、`photo: true`、`photo_source: vendor:cp311`，包内 vendor 的 Pillow 13.0.0 直接加载，无 `libxcb-*.so` 缺库；`/api/generate` 六类号码（scc / biz / org / id / phone / bank）均正常返回；`/api/photo` 彩色与黑白 JPEG 均生成（2480×3508）。此前 arm 侧结论仅来自 ELF 依赖闭合与 CPython 扩展选择机制推断，现由实机确认。
 
 ### 变更
 
