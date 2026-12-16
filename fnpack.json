@@ -24,6 +24,7 @@
         "zjhsql/previews/preview_4_photo.png",
         "zjhsql/previews/preview_5_update.png"
       ],
+      "readme_url": "zjhsql/README.md",
       "maintainer": "w5456448820",
       "maintainer_url": "https://github.com/w5456448820/id-number-generator",
       "distributor": "w5456448820",
@@ -36,6 +37,7 @@
         "1.0.0": {
           "changelog": "首个版本（历史归档）：网页版证件号生成器，23180 端口提供网页服务。该版本已合并为 platform=all 单包，包内仅含脚本与静态资源，无架构相关二进制。已知问题：包内图标取自 arm 包，重装后图标显示异常，请升级至 1.0.1。",
           "updated_at": "2026-11-20T16:30:00+08:00",
+          "os_min_version": "0.0.1",
           "packages": {
             "all": {
               "download_url": "zjhsql/history/zjhsql-1.0.0-all.fpk",
@@ -47,6 +49,7 @@
         "1.0.1": {
           "changelog": "修复重装后应用图标显示异常：包内图标（ICON.PNG / ICON_256.PNG / ui/images/icon_*.png）恢复为应用原始 256x256 图标。功能与 1.0.0 一致，无接口与数据结构变更，可直接覆盖升级。",
           "updated_at": "2026-11-20T17:46:00+08:00",
+          "os_min_version": "0.0.1",
           "packages": {
             "all": {
               "download_url": "zjhsql/history/zjhsql-1.0.1-all.fpk",
@@ -58,6 +61,7 @@
         "1.0.2": {
           "changelog": "内核跟随上游 id-number-generator V3.2.5 重写（算法与数据同源）：在原三类号码基础上新增手机号码与银行卡号，六类号码全部按规范计算校验位；新增 GET /api/meta 元数据接口，生成接口支持省/市/区三级联动、出生日期与性别、组织机构代码带/不带横线、手机号省份/城市/运营商、银行与卡类型等完整参数，单次生成上限 200 条。前端改为六标签单页界面，并补充 Meta 民政部区划/银行 BIN/手机号段/民族数据离线内置。已发布 1.0.1 安装包归档至 history/，本版本可直接覆盖升级。",
           "updated_at": "2026-12-14T12:06:39+08:00",
+          "os_min_version": "0.0.1",
           "packages": {
             "all": {
               "download_url": "zjhsql/history/zjhsql-1.0.2-all.fpk",
@@ -69,6 +73,7 @@
         "1.1.0": {
           "changelog": "证件照与数据联网更新从桌面版移植进网页版：新增证件照标签，填写姓名 / 性别 / 民族 / 出生日期 / 住址 / 身份证号 / 签发机关 / 有效期 并可选上传头像后生成 2480x3508 居民身份证扫描件模板（彩色、黑白或两者），支持自动抠图与容差调节，输出 JPEG / PNG；新增数据与更新标签，行政区划、银行 BIN、手机号段、民族代码四类数据支持联网更新与状态查看、失败自动回滚、一键恢复内置；随包内置 Pillow（x86_64 cp311 / cp312），系统无 Pillow 时自动启用，证件照功能无需额外依赖即可用；桌面版 Tkinter 界面由浏览器 Web 界面替代，功能等同。新增接口 GET /api/photo/status、POST /api/photo、GET /api/data/status、POST /api/data/update、POST /api/data/reset、GET /api/update/check；1.0.2 安装包归档至 history/，可直接覆盖升级。",
           "updated_at": "2026-12-14T16:05:00+08:00",
+          "os_min_version": "0.0.1",
           "packages": {
             "all": {
               "download_url": "zjhsql/history/zjhsql-1.1.0-all.fpk",
@@ -80,6 +85,7 @@
         "1.1.1": {
           "changelog": "修复 fnOS 实机证件照不可用：Pillow 13 的 _imaging.so 动态依赖 libxcb，1.1.0 的包内 Pillow 副本按 xcb 用不到裁剪了该库，导致导入失败并提示 libxcb-9065bb12.so.1.1.0: cannot open shared object file。本版补回 libxcb 及其依赖 libXau 至 vendor/cp311、cp312 的 pillow.libs，证件照功能恢复；并在打包流程中加入 ELF 动态依赖自检，缺库即中止打包。功能、接口与数据均无变更，1.1.0 可直接覆盖升级。1.1.0 安装包已归档至 history/。",
           "updated_at": "2026-12-14T16:20:00+08:00",
+          "os_min_version": "0.0.1",
           "packages": {
             "all": {
               "download_url": "zjhsql/history/zjhsql-1.1.1-all.fpk",
@@ -91,6 +97,7 @@
         "1.1.2": {
           "changelog": "界面按上游 id-number-generator V3.2.5 桌面版重做：首页改为双栏卡片布局（左身份证卡、右上企业类三号同卡、右中手机号卡、右下银行卡卡），配色、卡片尺寸与控件位置对齐桌面版；检查更新与数据更新收进顶部按钮与模态面板，页脚改为项目仓库 / 问题反馈（复制链接，不再跳转新标签页）与合规声明。修复身份证标签省市县下拉曾只有「随机」的问题：改为先取 /api/districts 与 /api/meta 再渲染控件，区县按省→市逐级填充。默认值改为「随机」，姓名、民族、签发机关、有效期限、住址等预填示例值并支持回车/失焦规范化。fnOS 入口由 type=url 改为 type=iframe，点击桌面图标在飞牛窗口内打开。数据与接口无变更，1.1.1 可覆盖升级；1.1.1 安装包已归档至 history/。",
           "updated_at": "2026-12-14T18:45:00+08:00",
+          "os_min_version": "0.0.1",
           "packages": {
             "all": {
               "download_url": "zjhsql/history/zjhsql-1.1.2-all.fpk",
@@ -102,6 +109,7 @@
         "1.1.3": {
           "changelog": "界面与功能修复（五项用户反馈）：① 所有结果输出框取消只读，可在输出框内直接手动输入或修改，双击复制；身份证号输入自动清洗为规范 18 位（去空格与分隔符、末位 X 大写），手输号码可直接用于证件照生成。② 下拉候选重做：移除原生 datalist，改为自绘中文候选面板，修复地区、性别、民族、银行、日期等下拉只显示「随机」或出现 [object Object] 的问题；候选默认展示全量列表，输入时才过滤，省市县按真实行政区划码三级联动（下级首项为「随机」），出生年月日候选覆盖 1900 至当前年 +10。③ 证件照生成提速：抠图结果按头像内容缓存复用、彩色 / 黑白并行渲染、JPEG / PNG 保存参数优化，接口回传耗时，预览区显示「耗时 x.xx s · 共 2 张」。④ 修复页面底部出现多余横向 / 纵向滚动条：固定视口尺寸并隐藏溢出，按 1308×706 等比缩放居中。生成算法、校验位规则、接口与内置数据均无变更，1.1.2 可覆盖升级；1.1.2 安装包已归档至 history/，预览图按 1.1.3 界面重拍。",
           "updated_at": "2026-12-14T20:20:00+08:00",
+          "os_min_version": "0.0.1",
           "packages": {
             "all": {
               "download_url": "zjhsql/history/zjhsql-1.1.3-all.fpk",
@@ -113,6 +121,7 @@
         "1.1.4": {
           "changelog": "修复自定义下拉候选面板位置错乱（用户截图反馈：点击下拉后候选值展示位置不正确）。原实现把候选面板挂在 #stage 下，却用输入框的 offsetLeft / offsetTop 定位，而输入框的 offsetParent 是所在卡片 .card，卡片自身偏移被当成 0，导致面板整体平移了卡片偏移量（实测省份下拉偏左约 176px、偏上约 281px，卡片越高偏差越大）。本版改为按输入框与 #stage 的 getBoundingClientRect 差值定位，并按当前缩放比（stageRect.width / 1308）还原到舞台坐标系；面板宽度按缩放后实际宽度计算，左右越界自动贴边收拢，下方空间不足时改为向上弹出（阈值改用舞台真实高度，不再写死 700）。已在 1600x1000 / 1400x900 / 1100x620 / 1024x600 / 900x520 五种视口下验证：常规下拉水平偏差 0、垂直偏差 +1px，贴底下拉自动向上弹出，面板始终不越出舞台；覆盖身份证、企业、手机号、银行等 10 个省市县与日期 / 性别下拉。生成算法、校验位规则、接口与内置数据均无变更，1.1.3 可覆盖升级；1.1.3 安装包已归档至 history/，预览图按 1.1.4 界面重拍并新增下拉候选面板截图。",
           "updated_at": "2026-12-14T20:55:00+08:00",
+          "os_min_version": "0.0.1",
           "packages": {
             "all": {
               "download_url": "zjhsql/history/zjhsql-1.1.4-all.fpk",
@@ -124,6 +133,7 @@
         "1.1.5": {
           "changelog": "界面四项调整与下拉越界修复（用户截图反馈）：① 自定义下拉候选面板不再越出所属卡片覆盖其他模块，改为按输入框所在卡片矩形计算可用空间——下方空间足够则向下展开并压缩面板高度，不足时贴输入框向上展开，面板始终限制在卡片内；② 顶部移除「保存位置」按钮及其点击逻辑，顶部按钮现为「数据更新 / 关于 / 重置」；③ 底部合规声明改为水平居中；④ 数据与更新面板按截图重做为「数据来源与联网更新」：两段说明、6 列表格与行政区划 / 民族代码 / 手机号段 / 银行 BIN 四行来源数据（含版本日期、性质配色与可点击复制的链接），底部按钮为「立即联网更新 / 恢复内置数据 / 关 闭」，后端 meta 接口新增 sources 字段实时统计各类数据量。生成算法、校验位规则、接口与内置数据均无变更，1.1.4 可覆盖升级；1.1.4 安装包已归档至 history/，预览图按 1.1.5 界面重拍。X86 实机安装与功能验证已通过（用户实测）。",
           "updated_at": "2026-12-15T10:00:00+08:00",
+          "os_min_version": "0.0.1",
           "packages": {
             "all": {
               "download_url": "zjhsql/history/zjhsql-1.1.5-all.fpk",
@@ -135,6 +145,7 @@
         "1.1.6": {
           "changelog": "补齐 arm 架构依赖：包内 Pillow 13.0.0 副本由仅 x86_64 扩为 x86_64 + aarch64 双架构（cp311 / cp312 各自含两套扩展与 pillow.libs，304 个文件约 59.8 MB），arm 设备无需系统自备 Pillow 即可使用证件照功能；此前 1.1.0 起 arm 设备需系统 Pillow 才有证件照，是本版修复的限制。两架构扩展文件名带平台标记、CPython 按 EXT_SUFFIX 只导入本机架构，pillow.libs 哈希库名不同且 RUNPATH 均为 $ORIGIN/../pillow.libs，故同一目录混放不冲突；打包前 ELF DT_NEEDED 自检新增 aarch64 动态链接器白名单，cp311 / cp312 依赖闭合。生成算法、校验位规则、接口与内置数据均无变更，1.1.5 可覆盖升级；1.1.5 安装包已归档至 history/。ARM 实机已安装并验证通过（fnOS ARM64：Web 界面、六类号码生成、证件照彩色 / 黑白、四类数据接口均正常，包内 vendor Pillow 直接加载无缺库）。",
           "updated_at": "2026-12-15T12:10:00+08:00",
+          "os_min_version": "0.0.1",
           "packages": {
             "all": {
               "download_url": "zjhsql/zjhsql-1.1.6-all.fpk",
