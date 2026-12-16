@@ -1,14 +1,3 @@
----
-AIGC:
-    Label: "1"
-    ContentProducer: 001191440300708461136T1XGW3
-    ProduceID: 5230dcbe445f5807a81f594b0672b1f0_f6236f6df91a11f1b0e9525400dc9a98
-    ReservedCode1: SArr6mDHEkPrAjw3ASyvhcKDhgx9TKvjS7lQxdb2AYZX19DiWlA6Zi3r9f1MZyMl2/JipnThySS74QlqdWDwqS15DnRgX+VSV6mC3Xq/BSY1v7fRgmgU+YtRZ1IiUPqw0N+WfSNFTDKq3iMRErVOQdFZHuAiS+ezGH33O3kFZD77MQa0eiOAcImv9Bw=
-    ContentPropagator: 001191440300708461136T1XGW3
-    PropagateID: 5230dcbe445f5807a81f594b0672b1f0_f6236f6df91a11f1b0e9525400dc9a98
-    ReservedCode2: SArr6mDHEkPrAjw3ASyvhcKDhgx9TKvjS7lQxdb2AYZX19DiWlA6Zi3r9f1MZyMl2/JipnThySS74QlqdWDwqS15DnRgX+VSV6mC3Xq/BSY1v7fRgmgU+YtRZ1IiUPqw0N+WfSNFTDKq3iMRErVOQdFZHuAiS+ezGH33O3kFZD77MQa0eiOAcImv9Bw=
----
-
 # 证件号生成器（`zjhsql`）
 
 飞牛 fnOS 第三方应用。生成统一社会信用代码、营业执照注册号、组织机构代码、居民身份证号码、手机号码与银行卡号，支持 GB/T 2260 三级行政区划联动与 GB 32100 / GB 11643 / ISO 7064 / Luhn 校验位计算；内置居民身份证件照生成（彩色 / 黑白、自动抠图、JPEG / PNG）与行政区划 / 银行 BIN / 手机号段 / 民族代码四类数据联网更新。
