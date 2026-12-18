@@ -2,6 +2,21 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 SemVer。
 
+## [1.1.7] - 2026-12-18
+
+### 变更
+
+- 发布包改用飞牛官方 `fnpack` 1.3.4 组装并以开发者证书签名：包内新增 `META-INF/`（`developer.crt`、`signature.json`、`checksums.json`），`signature.json` 为 `version=1` / `algorithm=RSA-SHA256`，`certificate_sha256` 为 `d7c214f2e6e0b5ce3a2f1973534ed347388291f7ce2fdda01002dd424ec108d9`，与导入的开发者证书 SHA256 指纹一致；1.0.0 起的既往包均为未签名包，本版起由系统校验签名。
+- 打包按官方标准源码布局组装：`manifest`、`ICON.PNG`、`ICON_256.PNG`、`cmd`、`config`、`wizard` 位于包根，运行文件归入 `app/`（`app.tgz` 内仍为 `config` / `server` / `ui` / `www`，与 1.1.6 相同）。仓库内 `zjhsql/src` 的源码目录结构未变动。
+- 生成算法、校验位规则、接口、内置数据与 `vendor` Pillow 副本（304 个文件、x86_64 + aarch64 双架构）均无变更，1.1.6 可覆盖升级。
+- 1.1.6 安装包归档至 `zjhsql/history/zjhsql-1.1.6-all.fpk`，`fnpack.json` 中 1.1.6 的 `download_url` 同步改指 history 路径。
+
+### 验证
+
+- 免签结构验证：`fnpack build --nosign` 成功，包内 `app.tgz` 顶层为 `config` / `server` / `ui` / `www`，343 个条目，`vendor` 条目 311 个，cp311 / cp312 完整，未误打入 `build/`、`README.md`、`VENDOR.md`、`.gitignore`、`.gitattributes`。
+- 签名包：size `21111541` Bytes、SHA256 `15a9411b5d2723ce8341e8b75ffb43cd9a6c38a8a067619907c373efd3d3059e`；`META-INF/checksums.json` 列出 16 个文件，逐一 SHA256 复核全部匹配；`manifest` 的 `checksum` `116df52793329abf6b88cd35801db11f` 与包内 `app.tgz` MD5 一致；私钥未入包。
+- `fnpack cert status` 显示 `Developer certificate is ready.`；证书有效期 2026-12-18 至 2027-12-18。
+
 ## [Unreleased] - 2026-12-15
 
 ### 新增
