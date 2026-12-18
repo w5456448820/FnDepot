@@ -20,6 +20,7 @@ APP_VERSION_TAG = "V" + APP_VERSION
 APP_NAME = "ZhengJianHaoGenerator"
 UPSTREAM_REPO_URL = "https://github.com/w5456448820/id-number-generator"  # 上游桌面版源码（发行版 / 检查更新）
 REPO_URL = "https://github.com/w5456448820/FnDepot"                        # 应用界面展示的项目仓库
+FEEDBACK_URL = REPO_URL + "/issues/new"                                     # 问题反馈：走应用源仓库，与页脚展示一致
 
 # 数据目录：app/server（与四个 JSON 同目录，随包分发）
 DATA_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -163,7 +164,7 @@ def nation_short(full):
 #   桌面版用于刷新四份数据和自更新检查，Web 版沿用同一套数据源与镜像顺序。
 # =============================================================================
 
-_PKG_VERSION_FALLBACK = "1.1.8"   # 兜底值：找不到 manifest 时使用，打包升级时同步修改
+_PKG_VERSION_FALLBACK = "1.1.9"   # 兜底值：找不到 manifest 时使用，打包升级时同步修改
 
 
 def _detect_pkg_version():
@@ -853,6 +854,7 @@ def meta_payload():
         "version_tag": APP_VERSION_TAG,
         "pkg_version": PKG_VERSION,
         "repo_url": REPO_URL,
+        "feedback_url": FEEDBACK_URL,
         "release_page": RELEASE_PAGE,
         "disclaimer": DISCLAIMER,
         "banks": [{"code": b["code"], "name": b["name"]} for b in BANKS],

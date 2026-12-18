@@ -147,7 +147,6 @@
     <div id="hdrTitle">证件号生成器</div>
     <div id="hdrVer">V-</div>
     <div id="hdrSub">信用代码 · 营业执照 · 身份证 · 手机号 · 银行卡</div>
-    <button class="hbtn" id="btnData" style="left:1086px;width:78px">数据更新</button>
     <button class="hbtn" id="btnAbout" style="left:1172px;width:56px">关 于</button>
     <button class="hbtn" id="btnReset" style="left:1236px;width:56px">重 置</button>
   </div>
@@ -276,7 +275,6 @@
   <!-- 底部 -->
   <span class="link" id="lnkFb" style="left:16px;top:652px">问题反馈</span>
   <span class="link" id="lnkRepo" style="left:50%;transform:translateX(-50%);top:652px">项目仓库：https://github.com/w5456448820/FnDepot</span>
-  <span class="link" id="lnkUpd" style="right:16px;top:652px">检查更新</span>
   <div class="hr" style="left:16px;top:670px;width:1276px"></div>
   <div id="tip"><span id="tipRun"></span></div>
 
@@ -312,7 +310,7 @@ var META = null;
 var AVATAR = "";
 var REPO_URL = "https://github.com/w5456448820/FnDepot";
 var UPSTREAM_URL = "https://github.com/w5456448820/id-number-generator";
-var FEEDBACK_URL = UPSTREAM_URL + "/issues/new";
+var FEEDBACK_URL = REPO_URL + "/issues/new";
 var TOL_TIP = function(v){
   return "当前 " + v + " · " + (v < 40 ? "抠图较保守" : (v < 100 ? "常用区间" : "抠得较狠"));
 };
@@ -752,105 +750,6 @@ function openDlg(title, html, w, h){
 }
 function closeDlg(){ $("#mask").classList.remove("on"); }
 
-/* ---------------- 数据来源与联网更新 ---------------- */
-var TIER_CLASS = {official: "dsc-t1", official_aux: "dsc-t2",
-                  aux_fill: "dsc-t3", aux: "dsc-t4"};
-function shortLink(u){ return String(u || "").replace(/^https?:\/\//, "").replace(/\/+$/, ""); }
-function reloadMeta(){
-  return Promise.all([getJson("districts"), getJson("meta")]).then(function(res){
-    DISTRICTS = (res[0] && res[0].provinces) || [];
-    META = res[1] || META;
-    applyMeta();
-  });
-}
-function syncData(btn){
-  btn.disabled = true; btn.textContent = "更新中…";
-  postJson("update/sync", {}).then(function(r){
-    if (!r || !r.ok) throw new Error((r && r.error) || "更新失败");
-    toast("数据更新完成，已重新载入");
-    return reloadMeta();
-  }).catch(function(e){ toast((e && e.message) || "更新失败", true); })
-    .then(function(){ renderSources(); });
-}
-function resetData(btn){
-  btn.disabled = true; btn.textContent = "恢复中…";
-  postJson("data/reset", {}).then(function(r){
-    if (!r || !r.ok) throw new Error((r && r.error) || "恢复失败");
-    toast("已恢复内置数据");
-    return reloadMeta();
-  }).catch(function(e){ toast((e && e.message) || "恢复失败", true); })
-    .then(function(){ renderSources(); });
-}
-function renderSources(){
-  var m = META || {};
-  var rows = m.sources || [];
-  var body = $("#dlgBody");
-  body.innerHTML =
-    '<div class="dsrc-p">' + esc(m.source_policy || "") + "</div>" +
-    '<div class="dsrc-l">' + esc(m.tier_legend || "") + "</div>" +
-    '<table class="dsrc"><colgroup><col style="width:86px"><col style="width:124px">' +
-    '<col style="width:350px"><col style="width:88px"><col style="width:164px">' +
-    '<col style="width:112px"></colgroup><thead><tr><th>数据类别</th><th>来源名称</th>' +
-    "<th>来源链接</th><th>来源性质</th><th>记录数</th><th>生效版本日期</th></tr></thead><tbody>" +
-    rows.map(function(r){
-      return "<tr><td>" + esc(r.name || "") + "</td><td>" + esc(r.source || "") +
-        '</td><td><span class="dsc-link" data-url="' + esc(r.link || "") + '">' +
-        esc(shortLink(r.link || "")) + "</span></td>" +
-        '<td><span class="' + (TIER_CLASS[r.tier] || "") + '">' + esc(r.tier_text || "") +
-        "</span></td><td>" + esc(r.count || "") + "</td><td>" + esc(r.version || "") +
-        "</td></tr>";
-    }).join("") + "</tbody></table>";
-  $all(".dsc-link", body).forEach(function(el){
-    el.addEventListener("click", function(){ copyText(el.getAttribute("data-url") || "", "来源链接"); });
-  });
-}
-function srcFootActions(){
-  var foot = $("#dlg .foot"), close = $("#dlgClose");
-  if (!foot || !close) return;
-  var sync = document.createElement("button");
-  sync.setAttribute("data-dlg-act", "sync");
-  sync.textContent = "立即联网更新";
-  sync.addEventListener("click", function(){ syncData(sync); });
-  var reset = document.createElement("button");
-  reset.className = "gray";
-  reset.setAttribute("data-dlg-act", "reset");
-  reset.textContent = "恢复内置数据";
-  reset.addEventListener("click", function(){ resetData(reset); });
-  foot.insertBefore(reset, close);
-  foot.insertBefore(sync, reset);
-}
-function openSrcDlg(){
-  var d = openDlg("数据来源与联网更新", "", 1000, 0);
-  d.classList.add("dlg-src");
-  d.style.minHeight = "0px";
-  renderSources();
-  srcFootActions();
-  requestAnimationFrame(function(){
-    d.style.top = Math.max(36, Math.round((706 - d.offsetHeight) / 2)) + "px";
-  });
-}
-
-/* ---------------- 检查更新 ---------------- */
-function checkUpdate(){
-  toast("正在检查更新…");
-  getJson("update/status").then(function(j){
-    if (!j || !j.ok) throw new Error((j && j.error) || "检查失败");
-    var newer = !!j.is_newer;
-    var html = "当前版本：<b>" + esc(j.pkg_version ? ("V" + j.pkg_version) : (j.current || "")) + "</b>（算法内核 " + esc(j.current || "-") + "）<br>" +
-      "最新版本：<b>" + esc(j.tag || j.version || "-") + "</b>" +
-      (newer ? '　<span style="color:#C0392B;font-weight:700">有可用更新</span>' : '　<span style="color:#2F6FD0">已是最新</span>') +
-      (j.published ? "<br>发布时间：" + esc(j.published) : "") +
-      (j.notes ? '<br><br><b>更新说明</b><br>' + esc(j.notes).replace(/\n/g, "<br>") : "") +
-      '<br><br>发布页：<span style="color:#1A5FB4">' + esc(j.page || "") + '</span>' +
-      '<div style="margin-top:10px"><button class="btn" id="uCopy" style="position:static;width:132px;height:28px">复制发布页链接</button></div>';
-    openDlg("检查更新", html, 760, 260);
-    var cp = $("#uCopy");
-    if (cp) cp.addEventListener("click", function(){ copyText(j.page || "", "发布页"); });
-  }).catch(function(e){
-    toast("检查更新失败：" + ((e && e.message) || "网络异常"), true);
-  });
-}
-
 /* ---------------- 关于 ---------------- */
 function showAbout(){
   var m = META || {};
@@ -913,6 +812,8 @@ function applyMeta(){
   if (!META) return;
   var m = META;
   $("#hdrVer").textContent = m.pkg_version ? ("V" + m.pkg_version) : (m.version_tag || ("V" + m.version));
+  var repoLink = $("#lnkRepo");
+  if (repoLink) repoLink.textContent = "项目仓库：" + REPO_URL;
   $("#idNote").textContent = "18 位 · GB 11643-1999 · 证件照彩色 + 黑白 → 浏览器下载目录";
   fillList("#dlSex", [RANDOM_TEXT, "男", "女"]);
   fillList("#dlNation", listOf(m.nations));
@@ -1092,7 +993,6 @@ function initEvents(){
   bindOut($("#outBank"), "银行卡号");
 
   /* 顶部按钮 */
-  $("#btnData").addEventListener("click", function(){ openSrcDlg(); });
   $("#btnAbout").addEventListener("click", showAbout);
   $("#btnReset").addEventListener("click", resetAll);
   $("#dlgClose").addEventListener("click", closeDlg);
@@ -1101,7 +1001,6 @@ function initEvents(){
   /* 底部链接（不新建标签页：点击复制地址） */
   $("#lnkRepo").addEventListener("click", function(){ copyText(REPO_URL, "项目仓库"); });
   $("#lnkFb").addEventListener("click", function(){ copyText(FEEDBACK_URL, "问题反馈地址"); });
-  $("#lnkUpd").addEventListener("click", checkUpdate);
 
   /* 自定义下拉面板（替代 <datalist>，兼容 fnOS iframe/WebView） */
   bindCombos();
@@ -1128,7 +1027,8 @@ function boot(){
     META = res[1] || null;
     if (!DISTRICTS.length) throw new Error("行政区划数据为空");
     if (META && META.repo_url) REPO_URL = META.repo_url;
-    if (META && META.release_page) FEEDBACK_URL = UPSTREAM_URL + "/issues/new";
+    if (META && META.feedback_url) FEEDBACK_URL = META.feedback_url;
+    else if (META && META.repo_url) FEEDBACK_URL = META.repo_url.replace(/\/+$/, "") + "/issues/new";
     var provs = DISTRICTS.map(function(p){ return {name: p.name}; });
     fillList("#dlIdProv", provs);
     fillList("#dlBizProv", provs);

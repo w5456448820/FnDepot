@@ -2,6 +2,23 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 SemVer。
 
+## [1.1.9] - 2026-12-18
+
+### 变更
+
+- 移除界面的联网数据更新入口（用户反馈要求）：删除页头「数据更新」按钮（`#btnData`）与页脚「检查更新」链接（`#lnkUpd`），以及配套的 `renderSources` / `srcFootActions` / `syncData` / `resetData` / `reloadMeta` / `openSrcDlg` / `plainNotes` / `checkUpdate` 整段脚本与两个按钮的事件绑定，`www/index.html` 由 54489 字节降至 49134 字节。界面不再提供数据联网更新与检查更新操作；后端 `/api/app/latest`、`/api/update/status` 路由与 `server/datasync.py` 未删除（接口仍可直连，属遗留待清理项）。
+- 问题反馈改指应用源仓库：`server/idgen.py` 的 `FEEDBACK_URL` 由上游 `id-number-generator` 改为 `REPO_URL + "/issues/new"`（即 `https://github.com/w5456448820/FnDepot/issues/new`），`meta_payload()` 增加返回 `feedback_url`；前端 `FEEDBACK_URL` 默认值与 `boot()` 取值同步（优先取 `META.feedback_url`，缺失时由 `META.repo_url` 派生），页脚「问题反馈」复制内容与展示一致。
+- `manifest` 的 `version` 递增为 `1.1.9`，`server/idgen.py` 的 `_PKG_VERSION_FALLBACK` 同步为 `1.1.9`；生成算法、校验位规则、接口字段、内置数据与 `vendor` Pillow 副本（304 个文件、x86_64 + aarch64 双架构）均无变更，1.1.8 可覆盖升级。
+- 1.1.8 安装包归档至 `zjhsql/history/zjhsql-1.1.8-all.fpk`，`fnpack.json` 中 1.1.8 的 `download_url` 同步改指 history 路径。
+
+### 验证
+
+- 构建：干净构建目录按官方标准布局组装（`manifest`、`ICON.PNG`、`ICON_256.PNG` 与 `cmd` / `config` / `wizard` 在包根，`server` / `ui` / `www` 归入 `app/`，排除 `__pycache__` 与 `*.pyc`），官方 `fnpack` 1.3.4 执行 `fnpack build` 输出 `Packing successfully.`，并以本机开发者证书签名。
+- 签名包：size `21111912` Bytes、SHA256 `51df1b0b6bc708d915909df4a5e03a42c3daaa0a9834d32d4736ab6fe4fc7dae`；外层 23 个条目，与 1.1.8 结构一致；`META-INF/checksums.json` 逐文件 SHA256 复核全部匹配；`manifest` 的 `checksum` `0db53fd9e2937128c1468ec087ec7288` 与包内 `app.tgz` MD5 一致；`signature.json` 为 `version=1` / `algorithm=RSA-SHA256`，`certificate_sha256` `d7c214f2e6e0b5ce3a2f1973534ed347388291f7ce2fdda01002dd424ec108d9` 与包内 `developer.crt` 的 DER 指纹、本机开发者证书一致；私钥未入包。
+- 包内文件：`app.tgz` size `21206317`、343 个条目（`vendor` 311 个），无 `.pyc` / `__pycache__`；`www/index.html` 不含 `btnData` / `lnkUpd`，`FEEDBACK_URL` 为 `REPO_URL + "/issues/new"`；`server/idgen.py` 含 `_PKG_VERSION_FALLBACK = "1.1.9"`。
+- 本地运行验证：启动 `server/server.py` 后 `/api/meta` 返回 `pkg_version=1.1.9`、`version_tag=V3.2.5`、`repo_url` 与 `feedback_url` 均指向 FnDepot，首页 49134 字节且无 `btnData` / `lnkUpd`；服务正常退出、端口 23180 已释放。
+- 未做实机安装验证（本次仅本地构建与静态/运行校验），实机结果待补。
+
 ## [1.1.8] - 2026-12-18
 
 ### 变更

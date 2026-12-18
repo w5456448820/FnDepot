@@ -172,9 +172,21 @@
           "os_min_version": "0.0.1",
           "packages": {
             "all": {
-              "download_url": "zjhsql/zjhsql-1.1.8-all.fpk",
+              "download_url": "zjhsql/history/zjhsql-1.1.8-all.fpk",
               "sha256": "3b7d003d0afcd6fb7e8f2145e778cf26908f458ad912ac01986e01703ed88476",
               "size": 21112852
+            }
+          }
+        },
+        "1.1.9": {
+          "changelog": "界面移除联网数据更新与检查更新入口（用户截图反馈要求），问题反馈改指应用源仓库；生成算法、校验位规则、接口字段、内置数据与包内 vendor Pillow 304 个文件均无变更，1.1.8 可覆盖升级；1.1.8 安装包已归档至 history/。① 删除页头「数据更新」按钮（#btnData）与页脚「检查更新」链接（#lnkUpd），连同 renderSources / srcFootActions / syncData / resetData / reloadMeta / openSrcDlg / plainNotes / checkUpdate 整段脚本与两个事件绑定，www/index.html 由 54489 字节降至 49134 字节，界面不再提供数据联网更新与检查更新操作；后端 /api/app/latest、/api/update/status 与 server/datasync.py 仍在包内（接口可直连，属遗留待清理项）。② 问题反馈改指 https://github.com/w5456448820/FnDepot/issues/new：服务端 idgen.py 新增 FEEDBACK_URL = REPO_URL + \"/issues/new\" 并由 meta_payload() 随 /api/meta 返回 feedback_url，前端默认值与启动逻辑同步（优先 META.feedback_url，缺失时由 META.repo_url 派生），修复此前「问题反馈」复制到上游 id-number-generator 的 issues 的问题。③ manifest.version 与兜底 _PKG_VERSION_FALLBACK 同步递增为 1.1.9。本版包结构、证书指纹、checksums 逐文件校验与 /api/meta 运行校验已复核通过，尚未做实机安装验证。",
+          "updated_at": "2026-12-18T17:20:00+08:00",
+          "os_min_version": "0.0.1",
+          "packages": {
+            "all": {
+              "download_url": "zjhsql/zjhsql-1.1.9-all.fpk",
+              "sha256": "51df1b0b6bc708d915909df4a5e03a42c3daaa0a9834d32d4736ab6fe4fc7dae",
+              "size": 21111912
             }
           }
         }
