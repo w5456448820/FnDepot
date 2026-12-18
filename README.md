@@ -17,7 +17,7 @@
 
 | 应用 | 应用标识 | 最新版本 | 架构 | 服务端口 | 源码 | 测试状态 | 详情 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 证件号生成器 | `zjhsql` | 1.1.7 | all（x86_64 / aarch64 全功能） | 23180 | [id-number-generator](https://github.com/w5456448820/id-number-generator) | 包结构校验、开发者证书签名与 `checksums.json` 逐文件校验、算法与接口、浏览器端功能、证件照与数据更新、界面与省市县联动、双架构 vendor 解包与 ELF 依赖闭合 —— 均通过<br>1.1.7 签名包 ARM、X86 实机测试通过 | [应用说明、版本历史与校验](zjhsql/README.md) |
+| 证件号生成器 | `zjhsql` | 1.1.8 | all（x86_64 / aarch64 全功能） | 23180 | [id-number-generator](https://github.com/w5456448820/id-number-generator) | 包结构校验、开发者证书签名与 `checksums.json` 逐文件校验、算法与接口、浏览器端功能、证件照与数据更新、界面与省市县联动、双架构 vendor 解包与 ELF 依赖闭合 —— 均通过<br>1.1.7 签名包 ARM、X86 实机测试通过<br>1.1.8 仅界面与版本展示改动，本地构建、包结构与运行校验通过，未做实机安装 | [应用说明、版本历史与校验](zjhsql/README.md) |
 
 - 应用源仓库（飞牛版本）：<https://github.com/w5456448820/FnDepot>。
 - 应用标识即 `appname`，需与安装包 `manifest` 中的 `appname` 完全一致（区分大小写）。
@@ -40,7 +40,7 @@
 ├── README.md                         # 源规范与应用列表（本文件）
 └── zjhsql/                           # 应用目录：证件号生成器
     ├── README.md                     # 应用详情：说明 / 版本历史 / 构建 / 校验
-    ├── zjhsql-1.1.7-all.fpk          # 当前版本（开发者证书签名包）
+    ├── zjhsql-1.1.8-all.fpk          # 当前版本（开发者证书签名包）
     ├── icon.png
     ├── previews/
     │   ├── preview_1_page.png
@@ -49,6 +49,7 @@
     │   ├── preview_4_photo.png
     │   └── preview_5_update.png
     ├── history/                      # 历史版本归档
+    │   ├── zjhsql-1.1.7-all.fpk
     │   ├── zjhsql-1.1.6-all.fpk
     │   ├── zjhsql-1.1.5-all.fpk
     │   ├── zjhsql-1.1.4-all.fpk

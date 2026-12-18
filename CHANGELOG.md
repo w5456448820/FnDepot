@@ -2,6 +2,25 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 SemVer。
 
+## [1.1.8] - 2026-12-18
+
+### 变更
+
+- 主界面版本号改为显示 FPK 包版本：页头（`#hdrVer`）与「关于」弹窗改用 `/api/meta` 的 `pkg_version`，显示 `V1.1.8`（静态占位由 `V3.2.5` 改为 `V-`）；检查更新弹窗的「当前版本」同步改为包版本，原算法版本改标为「算法内核」。
+- 服务端 `server/idgen.py` 的 `PKG_VERSION` 改为运行时读取同包 `manifest` 的 `version`（依次尝试 `../manifest`、`../../manifest`、`../../../manifest`、`manifest`，要求 `appname=zjhsql`），读不到时回退 `_PKG_VERSION_FALLBACK`（本版 `1.1.8`），此后随包发布无需再改代码；`manifest` 的 `version` 同步递增为 `1.1.8`。
+- 「关于」弹窗四个字段改为行式分散对齐（`www/index.html` 新增 `.abr` 行布局与 `.abr .k` 定宽两端对齐样式）：软件、算法内核、项目仓库、数据四行的标签宽度统一、冒号与取值列对齐，替代原 `<br>` 拼接。
+- 应用内「项目仓库」链接由上游源码仓库改为应用源仓库 `https://github.com/w5456448820/FnDepot`：页脚文案、`var REPO_URL`、`showAbout()` 内链接与「复制仓库链接」按钮同步；`server/idgen.py` 新增 `UPSTREAM_REPO_URL`（`id-number-generator`），检查更新（`RELEASE_PAGE` / `RELEASE_API`）与问题反馈（`FEEDBACK_URL`）仍指向上游仓库，`REPO_URL` 与 `/api/meta` 的 `repo_url` 返回 FnDepot。
+- 生成算法、校验位规则、接口字段、内置数据与 `vendor` Pillow 副本（304 个文件、x86_64 + aarch64 双架构）均无变更，1.1.7 可覆盖升级。
+- 1.1.7 安装包归档至 `zjhsql/history/zjhsql-1.1.7-all.fpk`，`fnpack.json` 中 1.1.7 的 `download_url` 同步改指 history 路径。
+
+### 验证
+
+- 构建：源码按官方标准布局组装（`manifest`、`ICON.PNG`、`ICON_256.PNG`、`README.md`、`VENDOR.md` 与 `cmd` / `config` / `wizard` 在包根，`server` / `ui` / `www` 归入 `app/`，排除 `__pycache__` 与 `*.pyc`），`fnpack build` 输出 `Packing successfully.`。
+- 签名包：size `21112852` Bytes、SHA256 `3b7d003d0afcd6fb7e8f2145e778cf26908f458ad912ac01986e01703ed88476`；外层 23 个条目与 1.1.7 结构一致；`META-INF/checksums.json` 列出 16 个文件，逐一 SHA256 复核全部匹配；`manifest` 的 `checksum` `47c0114ceb7ab594e4d8321f0af0473e` 与包内 `app.tgz` MD5 一致；`signature.json` 为 `version=1` / `algorithm=RSA-SHA256`，`certificate_sha256` `d7c214f2e6e0b5ce3a2f1973534ed347388291f7ce2fdda01002dd424ec108d9` 与包内 `developer.crt`、本机开发者证书 DER 指纹一致；私钥未入包。
+- 包内文件：`app.tgz` size `21207524`、343 个条目（`vendor` 311 个），无 `.pyc` / `__pycache__`；`www/index.html` 含 `https://github.com/w5456448820/FnDepot`、`.abr` 样式与 `UPSTREAM_URL`，`server/idgen.py` 含 `_PKG_VERSION_FALLBACK = "1.1.8"`、`UPSTREAM_REPO_URL`。
+- 本地运行验证：启动 `server/server.py` 后 `/api/meta` 返回 `pkg_version=1.1.8`、`version_tag=V3.2.5`、`repo_url=https://github.com/w5456448820/FnDepot`，服务正常退出、端口 23180 已释放。
+- 未做实机安装验证（本次仅本地构建与静态/运行校验），实机结果待补。
+
 ## [1.1.7] - 2026-12-18
 
 ### 变更

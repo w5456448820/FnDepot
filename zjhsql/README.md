@@ -5,12 +5,12 @@
 | 项目 | 内容 |
 | --- | --- |
 | 应用标识 | `zjhsql` |
-| 最新版本 | 1.1.7 |
+| 最新版本 | 1.1.8 |
 | 架构 | all（x86_64 / aarch64 全功能） |
 | 服务端口 | 23180 |
 | 应用源仓库 | FnDepot：[https://github.com/w5456448820/FnDepot](https://github.com/w5456448820/FnDepot) |
 | 上游源码 | [id-number-generator](https://github.com/w5456448820/id-number-generator) |
-| 当前安装包 | `zjhsql-1.1.7-all.fpk`（历史版本在 `history/`） |
+| 当前安装包 | `zjhsql-1.1.8-all.fpk`（历史版本在 `history/`） |
 | 包签名 | 开发者证书签名（`META-INF/`：`developer.crt` / `signature.json` / `checksums.json`），1.1.7 起生效 |
 
 所有号码均为随机虚构，仅供软件开发测试、系统联调与数据脱敏演示使用。
@@ -19,6 +19,7 @@
 
 - 包结构校验、开发者证书签名与 `checksums.json` 逐文件校验、算法与接口、浏览器端功能、证件照与数据更新、界面与省市县联动、双架构 vendor 解包与 ELF 依赖闭合：通过
 - 1.1.7 签名包 ARM、X86 实机测试通过
+- 1.1.8 仅界面与版本展示、仓库链接改动：本地构建、包结构与签名校验、`/api/meta` 运行校验通过，未做实机安装
 
 ## 实现要点
 
@@ -26,12 +27,14 @@
 - 1.0.2 起，`app/server/idgen.py` 的算法、校验位规则与 `pca-code.json` / `banks.json` / `phonearea.json` / `nations.json` 数据均抽取自上游 id-number-generator V3.2.5 源码（同源同版本），并新增 Web 服务层与 `generate()` / `districts_payload()` / `meta_payload()` 接口封装。
 - 1.1.0 起，上游桌面版的证件照生成与四类数据联网更新一并移植进网页版：证件照按 2480x3508 居民身份证扫描件模板渲染（彩色 / 黑白、自动抠图、容差可调、JPEG / PNG），数据更新支持检查、写副本、失败回滚与恢复内置。**上游的 Tkinter 桌面界面不再保留**，改由浏览器 Web 界面承载同等功能（安装后在 fnOS 桌面点击图标即打开该页面）。
 - 证件照依赖 Pillow：包内已内置 cp311 / cp312 Wheel 解压副本（x86_64 与 aarch64 双架构混放于同一 `cpXYZ` 目录），系统无 Pillow 时自动加载；该副本须自带 `pillow.libs` 下的全部 `DT_NEEDED` 依赖（含 Pillow 13 硬依赖的 `libxcb` 及其 `libXau`，缺失会导致导入失败），打包流程已内置 ELF 依赖自检。两架构扩展文件名带平台标记，CPython 按 `EXT_SUFFIX` 只导入本机架构，互不干扰。
+- 1.1.8 起界面区分两个版本号：页头与「关于」显示 FPK 包版本（`manifest.version`，由服务端运行时读取并随 `/api/meta` 返回），「算法内核」保留上游算法版本 V3.2.5；「项目仓库」链接指向应用源仓库 FnDepot，检查更新与问题反馈仍取上游 `id-number-generator` 的 releases / issues。
 
 ## 版本历史
 
 | 版本 | 发布日期 | 状态 | 变更摘要 |
 | --- | --- | --- | --- |
-| [1.1.7](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.7) | 2026-12-18 | 当前 | 改用飞牛官方 `fnpack` 1.3.4 重新组包并以开发者证书签名：包内新增 `META-INF/`（`developer.crt`、`signature.json`（`version=1`、`RSA-SHA256`、`certificate_sha256` 与证书指纹一致）、`checksums.json` 逐文件 SHA256），安装时由系统校验签名与包完整性，1.0.0 起的既往包均为未签名包；打包按官方标准布局组装（`manifest`、`ICON.PNG`、`ICON_256.PNG`、`cmd`、`config`、`wizard` 在包根，运行文件归入 `app/`），`app.tgz` 内仍为 `config` / `server` / `ui` / `www`；`vendor` Pillow 副本、生成算法、校验位规则、接口与内置数据均无变更，1.1.6 可覆盖升级；签名包 ARM、X86 实机安装与功能验证通过（fnOS 实机，系统签名校验通过，Web 界面、六类号码生成、证件照彩色 / 黑白、四类数据接口均正常） |
+| [1.1.8](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.8) | 2026-12-18 | 当前 | 界面三处调整，算法、校验位规则、接口与内置数据无变更，1.1.7 可覆盖升级；包内 `vendor` Pillow 304 个文件不变，签名结构与 1.1.7 相同。① 主界面版本号改为显示 FPK 包版本：页头与「关于」显示 `manifest.version`（V1.1.8），不再用算法版本充当软件版本，算法版本改标为「算法内核 V3.2.5」；服务端 `PKG_VERSION` 改为运行时读取同包 `manifest`（读不到回退内置 1.1.8），此后随包发布无需改代码。② 「关于」弹窗四行字段改为行式分散对齐（新增 `.abr` 行布局，标签定宽两端对齐、冒号与取值列对齐），替代原 `<br>` 拼接。③ 应用内「项目仓库」链接由上游源码仓库改为应用源仓库 FnDepot（页脚、关于弹窗、「复制仓库链接」按钮同步），检查更新与问题反馈仍指向上游 `id-number-generator`（新增 `UPSTREAM_REPO_URL`）。本版包结构、签名与 `checksums.json` 逐文件校验、`/api/meta` 运行校验通过，未做实机安装；1.1.7 安装包已归档至 `history/` |
+| [1.1.7](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.7) | 2026-12-18 | 历史归档 | 改用飞牛官方 `fnpack` 1.3.4 重新组包并以开发者证书签名：包内新增 `META-INF/`（`developer.crt`、`signature.json`（`version=1`、`RSA-SHA256`、`certificate_sha256` 与证书指纹一致）、`checksums.json` 逐文件 SHA256），安装时由系统校验签名与包完整性，1.0.0 起的既往包均为未签名包；打包按官方标准布局组装（`manifest`、`ICON.PNG`、`ICON_256.PNG`、`cmd`、`config`、`wizard` 在包根，运行文件归入 `app/`），`app.tgz` 内仍为 `config` / `server` / `ui` / `www`；`vendor` Pillow 副本、生成算法、校验位规则、接口与内置数据均无变更，1.1.6 可覆盖升级；签名包 ARM、X86 实机安装与功能验证通过（fnOS 实机，系统签名校验通过，Web 界面、六类号码生成、证件照彩色 / 黑白、四类数据接口均正常） |
 | [1.1.6](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.6) | 2026-12-15 | 历史归档 | 补齐 arm 架构依赖：包内 Pillow 13.0.0 副本由仅 x86_64 扩为 x86_64 + aarch64 双架构（cp311 / cp312 各含两套扩展与 `pillow.libs`，304 个文件约 59.8 MB），arm 设备无需系统自带 Pillow 即可使用证件照功能，1.1.0 起的该限制消除；两架构扩展文件名带平台标记、CPython 按 `EXT_SUFFIX` 只导入本机架构，`pillow.libs` hashed 库名不同且 RUNPATH 均为 `$ORIGIN/../pillow.libs`，同目录混放不冲突；ELF 自检补充 aarch64 动态链接器白名单，cp311 / cp312 依赖闭合。算法与接口无变更，可覆盖升级；ARM 实机安装与功能验证通过（fnOS ARM64 实测） |
 | 1.1.5 | 2026-12-15 | 历史归档 | 界面四项调整与下拉越界修复（用户截图反馈）：自定义下拉候选面板改为按输入框所在卡片矩形计算可用空间，下方足够向下展开并压缩高度、不足时贴输入框向上展开，面板不再越出卡片覆盖其他模块；顶部移除「保存位置」按钮（现为数据更新 / 关于 / 重置）；底部合规声明改为水平居中；数据与更新面板重做为「数据来源与联网更新」（两段说明、6 列表格、四类数据来源行与官方来源链接，底部为立即联网更新 / 恢复内置数据 / 关 闭），`/api/meta` 新增 `sources` 实时统计字段。1308×706 验证 13 个下拉均在卡片内、在舞台内；算法与接口（仅新增字段）无变更，可覆盖升级；X86 实机安装与功能验证通过（用户实测） |
 | 1.1.4 | 2026-12-14 | 历史归档 | 修复自定义下拉候选面板位置错乱：面板用输入框 `offsetLeft/offsetTop` 定位，而输入框 `offsetParent` 是所在卡片，卡片偏移被当成 0，面板整体平移（实测偏左约 176px、偏上约 281px）。改为按输入框与 `#stage` 的 `getBoundingClientRect` 差值定位并按当前缩放比还原舞台坐标，宽度按缩放后实际宽度计算，越界贴边、下方不足时向上弹出（阈值改用舞台真实高度）。五种视口验证常规下拉偏差 0 / +1px。算法与接口无变更，可覆盖升级 |
@@ -52,7 +55,7 @@
 - 打包（未签名）：`python build/build_fpk.py`（版本取 `manifest`，可用 `--version` 覆盖），产物由脚本自行组装
 - 打包（签名，1.1.7 起正式发布用）：源码按飞牛官方标准布局组装后，用官方 `fnpack` 1.3.4 执行 `fnpack build` 并用本机开发者证书签名，产物含 `META-INF/`
 - 依赖：`src/server/vendor` 为 Pillow 13.0.0 预编译扩展（cp311 / cp312，x86_64 + aarch64 双架构，304 个文件约 59.8 MB），已随源码入库，克隆即可打包
-- 校验：用源码（含已入库双架构 vendor）打包 1.1.6 得到的大小与 SHA256，与 `history/zjhsql-1.1.6-all.fpk` 完全一致；1.1.7 仅改用官方 `fnpack` 组包并签名，`app.tgz` 内运行文件与 1.1.6 一致，未改动源码
+- 校验：用源码（含已入库双架构 vendor）打包 1.1.6 得到的大小与 SHA256，与 `history/zjhsql-1.1.6-all.fpk` 完全一致；1.1.7 仅改用官方 `fnpack` 组包并签名，`app.tgz` 内运行文件与 1.1.6 一致，未改动源码；1.1.8 改动了 `www/index.html`、`server/idgen.py` 与 `manifest`（版本号展示与仓库链接），`app.tgz` 与 1.1.7 不同，签名包哈希以「安装包校验」表登记值为准
 
 构建细节与依赖说明见 [src/README.md](src/README.md)。
 
@@ -60,7 +63,8 @@
 
 | 文件 | 版本 | 架构 | 大小（Bytes） | SHA256 |
 | --- | --- | --- | --- | --- |
-| `zjhsql-1.1.7-all.fpk` | 1.1.7 | all | 21111541 | `15a9411b5d2723ce8341e8b75ffb43cd9a6c38a8a067619907c373efd3d3059e` |
+| `zjhsql-1.1.8-all.fpk` | 1.1.8 | all | 21112852 | `3b7d003d0afcd6fb7e8f2145e778cf26908f458ad912ac01986e01703ed88476` |
+| `history/zjhsql-1.1.7-all.fpk` | 1.1.7 | all | 21111541 | `15a9411b5d2723ce8341e8b75ffb43cd9a6c38a8a067619907c373efd3d3059e` |
 | `history/zjhsql-1.1.6-all.fpk` | 1.1.6 | all | 20504339 | `88af07dcb9b6f5020a4701088f114c460717ed69402686ad691f3925bafcf0e5` |
 | `history/zjhsql-1.1.5-all.fpk` | 1.1.5 | all | 11952646 | `70a78c288da39aeae1cf88d2bc452ca8f9933b1b91816a5763206d5cc4a500f8` |
 | `history/zjhsql-1.1.4-all.fpk` | 1.1.4 | all | 11951828 | `8d4eb4295aa6bbf892d93f0dcdcbb2bfd15c424ad9d737ba4309b89c9ffddf64` |

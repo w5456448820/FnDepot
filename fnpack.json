@@ -160,9 +160,21 @@
           "os_min_version": "0.0.1",
           "packages": {
             "all": {
-              "download_url": "zjhsql/zjhsql-1.1.7-all.fpk",
+              "download_url": "zjhsql/history/zjhsql-1.1.7-all.fpk",
               "sha256": "15a9411b5d2723ce8341e8b75ffb43cd9a6c38a8a067619907c373efd3d3059e",
               "size": 21111541
+            }
+          }
+        },
+        "1.1.8": {
+          "changelog": "界面三处调整（用户截图反馈），生成算法、校验位规则、接口与内置数据均无变更，1.1.7 可覆盖升级；1.1.7 安装包已归档至 history/。① 主界面版本号改为显示 FPK 包版本：页头与「关于」显示 manifest.version（V1.1.8），不再以算法版本号充当软件版本，算法版本降级标注为「算法内核 V3.2.5」；服务端 PKG_VERSION 改为运行时读取同包 manifest 的 version（缺失时回退内置值 1.1.8），随包发布无需再改代码。② 「关于」弹窗四行字段改为行式分散对齐：软件、算法内核、项目仓库、数据统一为定宽标签两端对齐、冒号与取值列对齐，标签不再长短参差。③ 应用内「项目仓库」链接由上游源码仓库改为应用源仓库 FnDepot（https://github.com/w5456448820/FnDepot），页脚与「复制仓库链接」按钮同步；检查更新与问题反馈仍指向上游 id-number-generator（新增 UPSTREAM_REPO_URL，releases/latest 与 issues 继续取上游仓库）。签名包结构与 1.1.7 相同（META-INF：developer.crt、signature.json（version 1、RSA-SHA256）、checksums.json 逐文件 SHA256），app.tgz 内 vendor Pillow 304 个文件不变；本版包结构、证书指纹与 checksums 逐文件校验已复核通过，尚未做实机安装验证。",
+          "updated_at": "2026-12-18T16:10:00+08:00",
+          "os_min_version": "0.0.1",
+          "packages": {
+            "all": {
+              "download_url": "zjhsql/zjhsql-1.1.8-all.fpk",
+              "sha256": "3b7d003d0afcd6fb7e8f2145e778cf26908f458ad912ac01986e01703ed88476",
+              "size": 21112852
             }
           }
         }
