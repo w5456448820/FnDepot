@@ -3,7 +3,7 @@
   "source_info": {
     "name": "zjhsql 应用源",
     "author": "w5456448820",
-    "homepage": "https://github.com/w5456448820",
+    "homepage": "https://github.com/w5456448820/FnDepot",
     "description": "个人维护的飞牛 fnOS 第三方应用源，仅收录自研并实测通过的应用；仓库按应用分类分目录组织，客户端可按分类筛选浏览。"
   },
   "apps": {
@@ -26,9 +26,9 @@
       ],
       "readme_url": "zjhsql/README.md",
       "maintainer": "w5456448820",
-      "maintainer_url": "https://github.com/w5456448820/id-number-generator",
+      "maintainer_url": "https://github.com/w5456448820/FnDepot",
       "distributor": "w5456448820",
-      "distributor_url": "https://github.com/w5456448820/id-number-generator",
+      "distributor_url": "https://github.com/w5456448820/FnDepot",
       "run_as": "package",
       "install_type": "",
       "is_docker": false,
@@ -155,7 +155,7 @@
           }
         },
         "1.1.7": {
-          "changelog": "改用飞牛官方 fnpack 1.3.4 重新组包并以开发者证书签名：包内新增 META-INF（developer.crt、signature.json（version 1、RSA-SHA256、certificate_sha256 与证书指纹一致）、checksums.json 逐文件 SHA256），安装时由系统校验签名与包完整性，此前 1.0.0 起的包均为未签名包。打包按官方标准源码布局组装（manifest、ICON.PNG、ICON_256.PNG、cmd、config、wizard 在包根，运行文件归入 app/），app.tgz 内仍为 config/server/ui/www，与 1.1.6 一致；vendor Pillow 304 个文件、生成算法、校验位规则、接口与内置数据均无变更，1.1.6 可覆盖升级；1.1.6 安装包已归档至 history/。",
+          "changelog": "改用飞牛官方 fnpack 1.3.4 重新组包并以开发者证书签名：包内新增 META-INF（developer.crt、signature.json（version 1、RSA-SHA256、certificate_sha256 与证书指纹一致）、checksums.json 逐文件 SHA256），安装时由系统校验签名与包完整性，此前 1.0.0 起的包均为未签名包。打包按官方标准源码布局组装（manifest、ICON.PNG、ICON_256.PNG、cmd、config、wizard 在包根，运行文件归入 app/），app.tgz 内仍为 config/server/ui/www，与 1.1.6 一致；vendor Pillow 304 个文件、生成算法、校验位规则、接口与内置数据均无变更，1.1.6 可覆盖升级；1.1.6 安装包已归档至 history/；1.1.7 签名包 ARM、X86 实机安装与功能验证通过（fnOS 实机：系统签名校验通过，Web 界面、六类号码生成、证件照彩色 / 黑白、四类数据接口均正常）。",
           "updated_at": "2026-12-18T12:17:36+08:00",
           "os_min_version": "0.0.1",
           "packages": {

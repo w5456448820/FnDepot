@@ -8,6 +8,7 @@
 | 最新版本 | 1.1.7 |
 | 架构 | all（x86_64 / aarch64 全功能） |
 | 服务端口 | 23180 |
+| 应用源仓库 | FnDepot：[https://github.com/w5456448820/FnDepot](https://github.com/w5456448820/FnDepot) |
 | 上游源码 | [id-number-generator](https://github.com/w5456448820/id-number-generator) |
 | 当前安装包 | `zjhsql-1.1.7-all.fpk`（历史版本在 `history/`） |
 | 包签名 | 开发者证书签名（`META-INF/`：`developer.crt` / `signature.json` / `checksums.json`），1.1.7 起生效 |
@@ -16,8 +17,8 @@
 
 ## 测试状态
 
-- 包结构校验、算法与接口、浏览器端功能、证件照与数据更新、界面与省市县联动、双架构 vendor 解包与 ELF 依赖闭合：通过
-- ARM、X86 实机测试通过
+- 包结构校验、开发者证书签名与 `checksums.json` 逐文件校验、算法与接口、浏览器端功能、证件照与数据更新、界面与省市县联动、双架构 vendor 解包与 ELF 依赖闭合：通过
+- 1.1.7 签名包 ARM、X86 实机测试通过
 
 ## 实现要点
 
@@ -30,7 +31,7 @@
 
 | 版本 | 发布日期 | 状态 | 变更摘要 |
 | --- | --- | --- | --- |
-| 1.1.7 | 2026-12-18 | 当前 | 改用飞牛官方 `fnpack` 1.3.4 重新组包并以开发者证书签名：包内新增 `META-INF/`（`developer.crt`、`signature.json`（`version=1`、`RSA-SHA256`、`certificate_sha256` 与证书指纹一致）、`checksums.json` 逐文件 SHA256），安装时由系统校验签名与包完整性，1.0.0 起的既往包均为未签名包；打包按官方标准布局组装（`manifest`、`ICON.PNG`、`ICON_256.PNG`、`cmd`、`config`、`wizard` 在包根，运行文件归入 `app/`），`app.tgz` 内仍为 `config` / `server` / `ui` / `www`；`vendor` Pillow 副本、生成算法、校验位规则、接口与内置数据均无变更，1.1.6 可覆盖升级 |
+| [1.1.7](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.7) | 2026-12-18 | 当前 | 改用飞牛官方 `fnpack` 1.3.4 重新组包并以开发者证书签名：包内新增 `META-INF/`（`developer.crt`、`signature.json`（`version=1`、`RSA-SHA256`、`certificate_sha256` 与证书指纹一致）、`checksums.json` 逐文件 SHA256），安装时由系统校验签名与包完整性，1.0.0 起的既往包均为未签名包；打包按官方标准布局组装（`manifest`、`ICON.PNG`、`ICON_256.PNG`、`cmd`、`config`、`wizard` 在包根，运行文件归入 `app/`），`app.tgz` 内仍为 `config` / `server` / `ui` / `www`；`vendor` Pillow 副本、生成算法、校验位规则、接口与内置数据均无变更，1.1.6 可覆盖升级；签名包 ARM、X86 实机安装与功能验证通过（fnOS 实机，系统签名校验通过，Web 界面、六类号码生成、证件照彩色 / 黑白、四类数据接口均正常） |
 | [1.1.6](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.6) | 2026-12-15 | 历史归档 | 补齐 arm 架构依赖：包内 Pillow 13.0.0 副本由仅 x86_64 扩为 x86_64 + aarch64 双架构（cp311 / cp312 各含两套扩展与 `pillow.libs`，304 个文件约 59.8 MB），arm 设备无需系统自带 Pillow 即可使用证件照功能，1.1.0 起的该限制消除；两架构扩展文件名带平台标记、CPython 按 `EXT_SUFFIX` 只导入本机架构，`pillow.libs` hashed 库名不同且 RUNPATH 均为 `$ORIGIN/../pillow.libs`，同目录混放不冲突；ELF 自检补充 aarch64 动态链接器白名单，cp311 / cp312 依赖闭合。算法与接口无变更，可覆盖升级；ARM 实机安装与功能验证通过（fnOS ARM64 实测） |
 | 1.1.5 | 2026-12-15 | 历史归档 | 界面四项调整与下拉越界修复（用户截图反馈）：自定义下拉候选面板改为按输入框所在卡片矩形计算可用空间，下方足够向下展开并压缩高度、不足时贴输入框向上展开，面板不再越出卡片覆盖其他模块；顶部移除「保存位置」按钮（现为数据更新 / 关于 / 重置）；底部合规声明改为水平居中；数据与更新面板重做为「数据来源与联网更新」（两段说明、6 列表格、四类数据来源行与官方来源链接，底部为立即联网更新 / 恢复内置数据 / 关 闭），`/api/meta` 新增 `sources` 实时统计字段。1308×706 验证 13 个下拉均在卡片内、在舞台内；算法与接口（仅新增字段）无变更，可覆盖升级；X86 实机安装与功能验证通过（用户实测） |
 | 1.1.4 | 2026-12-14 | 历史归档 | 修复自定义下拉候选面板位置错乱：面板用输入框 `offsetLeft/offsetTop` 定位，而输入框 `offsetParent` 是所在卡片，卡片偏移被当成 0，面板整体平移（实测偏左约 176px、偏上约 281px）。改为按输入框与 `#stage` 的 `getBoundingClientRect` 差值定位并按当前缩放比还原舞台坐标，宽度按缩放后实际宽度计算，越界贴边、下方不足时向上弹出（阈值改用舞台真实高度）。五种视口验证常规下拉偏差 0 / +1px。算法与接口无变更，可覆盖升级 |
@@ -48,9 +49,10 @@
 
 `src/` 为该应用 FPK 安装包的完整构建源码，发布包可由源码复现（同输入字节一致）：
 
-- 打包：`python build/build_fpk.py`（版本取 `manifest`，可用 `--version` 覆盖）
+- 打包（未签名）：`python build/build_fpk.py`（版本取 `manifest`，可用 `--version` 覆盖），产物由脚本自行组装
+- 打包（签名，1.1.7 起正式发布用）：源码按飞牛官方标准布局组装后，用官方 `fnpack` 1.3.4 执行 `fnpack build` 并用本机开发者证书签名，产物含 `META-INF/`
 - 依赖：`src/server/vendor` 为 Pillow 13.0.0 预编译扩展（cp311 / cp312，x86_64 + aarch64 双架构，304 个文件约 59.8 MB），已随源码入库，克隆即可打包
-- 校验：用源码（含已入库双架构 vendor）打包 1.1.6 得到的大小与 SHA256，与 `zjhsql-1.1.6-all.fpk` 完全一致
+- 校验：用源码（含已入库双架构 vendor）打包 1.1.6 得到的大小与 SHA256，与 `history/zjhsql-1.1.6-all.fpk` 完全一致；1.1.7 仅改用官方 `fnpack` 组包并签名，`app.tgz` 内运行文件与 1.1.6 一致，未改动源码
 
 构建细节与依赖说明见 [src/README.md](src/README.md)。
 
@@ -58,7 +60,8 @@
 
 | 文件 | 版本 | 架构 | 大小（Bytes） | SHA256 |
 | --- | --- | --- | --- | --- |
-| `zjhsql-1.1.6-all.fpk` | 1.1.6 | all | 20504339 | `88af07dcb9b6f5020a4701088f114c460717ed69402686ad691f3925bafcf0e5` |
+| `zjhsql-1.1.7-all.fpk` | 1.1.7 | all | 21111541 | `15a9411b5d2723ce8341e8b75ffb43cd9a6c38a8a067619907c373efd3d3059e` |
+| `history/zjhsql-1.1.6-all.fpk` | 1.1.6 | all | 20504339 | `88af07dcb9b6f5020a4701088f114c460717ed69402686ad691f3925bafcf0e5` |
 | `history/zjhsql-1.1.5-all.fpk` | 1.1.5 | all | 11952646 | `70a78c288da39aeae1cf88d2bc452ca8f9933b1b91816a5763206d5cc4a500f8` |
 | `history/zjhsql-1.1.4-all.fpk` | 1.1.4 | all | 11951828 | `8d4eb4295aa6bbf892d93f0dcdcbb2bfd15c424ad9d737ba4309b89c9ffddf64` |
 | `history/zjhsql-1.1.3-all.fpk` | 1.1.3 | all | 11951401 | `b5a493695849838eb44cfdef49676be3fc2508ff9cd914ae291a000ded333709` |
@@ -75,5 +78,4 @@
 
 ## 安装注意
 
-安装包未签名，安装时 fnOS 会提示「未经验证应用的安全提示」，需手动确认。
-*（内容由AI生成，仅供参考）*
+1.1.7 起安装包由开发者证书签名，安装时由系统校验签名与包完整性；1.1.6 及更早版本为未签名包，安装时 fnOS 会提示「未经验证应用的安全提示」，需手动确认。

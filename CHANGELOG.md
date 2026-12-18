@@ -16,6 +16,9 @@
 - 免签结构验证：`fnpack build --nosign` 成功，包内 `app.tgz` 顶层为 `config` / `server` / `ui` / `www`，343 个条目，`vendor` 条目 311 个，cp311 / cp312 完整，未误打入 `build/`、`README.md`、`VENDOR.md`、`.gitignore`、`.gitattributes`。
 - 签名包：size `21111541` Bytes、SHA256 `15a9411b5d2723ce8341e8b75ffb43cd9a6c38a8a067619907c373efd3d3059e`；`META-INF/checksums.json` 列出 16 个文件，逐一 SHA256 复核全部匹配；`manifest` 的 `checksum` `116df52793329abf6b88cd35801db11f` 与包内 `app.tgz` MD5 一致；私钥未入包。
 - `fnpack cert status` 显示 `Developer certificate is ready.`；证书有效期 2026-12-18 至 2027-12-18。
+- 实机验证：1.1.7 签名包在 fnOS 实机（ARM、X86）安装并启动成功，系统签名校验与包完整性校验通过，Web 界面正常渲染；六类号码（scc / biz / org / id / phone / bank）生成、证件照彩色与黑白输出、四类数据状态与联网更新接口均正常，与 1.1.6 行为一致；1.1.6 可直接覆盖升级。
+- 文档复核：根 `README.md`、`zjhsql/README.md`、`zjhsql/src/README.md` 与 `fnpack.json` 的版本号、包路径、签名口径、校验值、测试状态与目录结构统一为 1.1.7；修正根 README 目录结构中缺失的 1.1.6 归档条目与 `zjhsql/src/README.md` 中滞后的当前版本链接；移除 `zjhsql/README.md` 末尾遗留的 AI 生成提示行。
+- 应用源地址统一为 `https://github.com/w5456448820/FnDepot`：根 `README.md` 应用列表下新增「应用源仓库（飞牛版本）」一行，`zjhsql/README.md` 头部新增「应用源仓库」行，`fnpack.json` 的 `source_info.homepage`、`apps.zjhsql.maintainer_url`、`distributor_url` 同步指向该仓库（上游应用源码地址仍在 README 与包内 `manifest` 保留）。
 
 ## [Unreleased] - 2026-12-15
 

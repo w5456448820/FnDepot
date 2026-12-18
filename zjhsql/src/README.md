@@ -1,8 +1,11 @@
 # zjhsql 飞牛 fnOS 应用源码（FPK）
 
 本目录是「证件号生成器」（appname `zjhsql`）飞牛 fnOS 第三方应用 **FPK 安装包的构建源码**，
-对应的发布包位于上级目录：当前版本 [`../zjhsql-1.1.5-all.fpk`](../zjhsql-1.1.5-all.fpk)，
+对应的发布包位于上级目录：当前版本 [`../zjhsql-1.1.7-all.fpk`](../zjhsql-1.1.7-all.fpk)，
 历史版本在 [`../history/`](../history/)。
+
+> 1.1.7 起正式发布包改用飞牛官方 `fnpack` 1.3.4 按标准源码布局组装并做开发者证书签名（包内多出 `META-INF/`），
+> 本目录源码与运行文件未变；`build/build_fpk.py` 产出的是未签名包，用于内容复现与内部校验。
 
 源码抽取自桌面版 [id-number-generator](https://github.com/w5456448820/id-number-generator) V3.2.5：
 桌面 Tkinter 界面由单页 Web 界面（`www/index.html`）替代，服务端由 Python 标准库 HTTP 服务
@@ -81,6 +84,10 @@ python build/build_fpk.py -o ../dist            # 指定输出目录（默认 <s
 `wizard`、`manifest`、`ICON*.PNG`；时间戳固定，同一输入可复现同一哈希。打包前会做 vendor
 依赖自检，缺库直接中止。
 
+> 该脚本产物为**未签名包**。需要签名发布时，把源码按官方标准布局组装（`manifest`、`ICON.PNG`、
+> `ICON_256.PNG`、`cmd`、`config`、`wizard` 在包根，运行文件归入 `app/`），用官方 `fnpack` 1.3.4 执行
+> `fnpack build`，签名私钥与证书保存在本机 `fnos-signing/`，不随仓库分发。
+
 ## 可复现性校验
 
 用本目录源码（含已入库的 `server/vendor`）打包 1.1.6，产物与仓库内发布包
@@ -91,6 +98,9 @@ python build/build_fpk.py -o ../dist            # 指定输出目录（默认 <s
 | `zjhsql-1.1.6-all.fpk` | 20504339 | `88af07dcb9b6f5020a4701088f114c460717ed69402686ad691f3925bafcf0e5` |
 
 即 1.1.6 可完整追溯到本目录源码，构建过程无人工替换文件。
+
+1.1.7 未改动本目录源码，仅改用官方 `fnpack` 组包并签名，故不可用 `build_fpk.py` 复现其签名包哈希；
+其 `app.tgz` 内运行文件与 1.1.6 相同（`vendor` 304 个文件），发布包哈希见 `fnpack.json` 与 `zjhsql/README.md`。
 
 ## 架构说明
 
