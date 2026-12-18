@@ -97,6 +97,12 @@
     border-top:4px solid #2F6FD0;padding:14px 16px 16px;box-sizing:border-box}
   .dlg h3{margin:0 0 10px;font-size:13px;font-weight:700;color:#1F2A38}
   .dlg .body{font-size:11px;color:#3C4B5C;line-height:1.75}
+  /* 关于弹窗：字段名分散对齐（2 字 / 4 字标签同宽，"："与取值起始位置成竖线） */
+  .abr{display:flex;align-items:flex-start;line-height:1.8}
+  .abr .k{flex:0 0 auto;width:4.4em;text-align:justify;text-align-last:justify;
+    -moz-text-align-last:justify;text-justify:inter-ideograph}
+  .abr .c{flex:0 0 auto;width:1em;text-align:center}
+  .abr .v{flex:1 1 auto;min-width:0;word-break:break-all}
   .dlg .foot{position:absolute;left:16px;right:16px;bottom:14px;text-align:right}
   .dlg .foot button{min-width:88px;height:28px;background:#2F6FD0;color:#fff;border:0;
     font-family:inherit;font-size:11px;cursor:pointer;margin-left:8px}
@@ -139,7 +145,7 @@
   <!-- 顶部标题栏 -->
   <div id="hdr">
     <div id="hdrTitle">证件号生成器</div>
-    <div id="hdrVer">V3.2.5</div>
+    <div id="hdrVer">V-</div>
     <div id="hdrSub">信用代码 · 营业执照 · 身份证 · 手机号 · 银行卡</div>
     <button class="hbtn" id="btnData" style="left:1086px;width:78px">数据更新</button>
     <button class="hbtn" id="btnAbout" style="left:1172px;width:56px">关 于</button>
@@ -269,7 +275,7 @@
 
   <!-- 底部 -->
   <span class="link" id="lnkFb" style="left:16px;top:652px">问题反馈</span>
-  <span class="link" id="lnkRepo" style="left:50%;transform:translateX(-50%);top:652px">项目仓库：https://github.com/w5456448820/id-number-generator</span>
+  <span class="link" id="lnkRepo" style="left:50%;transform:translateX(-50%);top:652px">项目仓库：https://github.com/w5456448820/FnDepot</span>
   <span class="link" id="lnkUpd" style="right:16px;top:652px">检查更新</span>
   <div class="hr" style="left:16px;top:670px;width:1276px"></div>
   <div id="tip"><span id="tipRun"></span></div>
@@ -304,8 +310,9 @@ var RANDOM_TEXT = "随机";
 var DISTRICTS = [];
 var META = null;
 var AVATAR = "";
-var REPO_URL = "https://github.com/w5456448820/id-number-generator";
-var FEEDBACK_URL = REPO_URL + "/issues/new";
+var REPO_URL = "https://github.com/w5456448820/FnDepot";
+var UPSTREAM_URL = "https://github.com/w5456448820/id-number-generator";
+var FEEDBACK_URL = UPSTREAM_URL + "/issues/new";
 var TOL_TIP = function(v){
   return "当前 " + v + " · " + (v < 40 ? "抠图较保守" : (v < 100 ? "常用区间" : "抠得较狠"));
 };
@@ -829,7 +836,7 @@ function checkUpdate(){
   getJson("update/status").then(function(j){
     if (!j || !j.ok) throw new Error((j && j.error) || "检查失败");
     var newer = !!j.is_newer;
-    var html = "当前版本：<b>" + esc(j.current || "") + "</b>（应用包 " + esc(j.pkg_version || "-") + "）<br>" +
+    var html = "当前版本：<b>" + esc(j.pkg_version ? ("V" + j.pkg_version) : (j.current || "")) + "</b>（算法内核 " + esc(j.current || "-") + "）<br>" +
       "最新版本：<b>" + esc(j.tag || j.version || "-") + "</b>" +
       (newer ? '　<span style="color:#C0392B;font-weight:700">有可用更新</span>' : '　<span style="color:#2F6FD0">已是最新</span>') +
       (j.published ? "<br>发布时间：" + esc(j.published) : "") +
@@ -847,12 +854,16 @@ function checkUpdate(){
 /* ---------------- 关于 ---------------- */
 function showAbout(){
   var m = META || {};
-  var html = "软件：<b>证件号生成器</b>　" + esc(m.version_tag || "V3.2.5") +
-    "<br>应用包（fnOS FPK）：<b>" + esc(m.pkg_version || "-") + "</b>" +
-    "<br>项目仓库：<span style=\"color:#1A5FB4\">" + esc(m.repo_url || REPO_URL) + "</span>" +
-    "<br>数据：" + esc(m.district_version || "") + " 区划 " + (m.district_count || 0) + " 个区县码 · " +
-    (m.bank_count || 0) + " 家银行" +
-    '<br><br><span style="color:#C0392B">' + esc(m.disclaimer || "") + "</span>" +
+  function row(k, v){
+    return '<div class="abr"><span class="k">' + k + '</span><span class="c">：</span>' +
+      '<span class="v">' + v + '</span></div>';
+  }
+  var html = row("软件", "<b>证件号生成器</b>　" + esc(m.pkg_version ? ("V" + m.pkg_version) : (m.version_tag || "-"))) +
+    row("算法内核", "<b>" + esc(m.version_tag || ("V" + m.version)) + "</b>") +
+    row("项目仓库", "<span style=\"color:#1A5FB4\">" + esc(m.repo_url || REPO_URL) + "</span>") +
+    row("数据", esc(m.district_version || "") + " 区划 " + (m.district_count || 0) + " 个区县码 · " +
+      (m.bank_count || 0) + " 家银行") +
+    '<div style="margin-top:8px;color:#C0392B">' + esc(m.disclaimer || "") + "</div>" +
     '<div style="margin-top:10px"><button class="btn" id="abCopy" style="position:static;width:132px;height:28px">复制仓库链接</button></div>';
   openDlg("关于", html, 760, 300);
   var cp = $("#abCopy");
@@ -901,7 +912,7 @@ function resetAll(){
 function applyMeta(){
   if (!META) return;
   var m = META;
-  $("#hdrVer").textContent = m.version_tag || ("V" + m.version);
+  $("#hdrVer").textContent = m.pkg_version ? ("V" + m.pkg_version) : (m.version_tag || ("V" + m.version));
   $("#idNote").textContent = "18 位 · GB 11643-1999 · 证件照彩色 + 黑白 → 浏览器下载目录";
   fillList("#dlSex", [RANDOM_TEXT, "男", "女"]);
   fillList("#dlNation", listOf(m.nations));
@@ -1117,7 +1128,7 @@ function boot(){
     META = res[1] || null;
     if (!DISTRICTS.length) throw new Error("行政区划数据为空");
     if (META && META.repo_url) REPO_URL = META.repo_url;
-    if (META && META.release_page) FEEDBACK_URL = REPO_URL + "/issues/new";
+    if (META && META.release_page) FEEDBACK_URL = UPSTREAM_URL + "/issues/new";
     var provs = DISTRICTS.map(function(p){ return {name: p.name}; });
     fillList("#dlIdProv", provs);
     fillList("#dlBizProv", provs);

@@ -1,11 +1,15 @@
 # zjhsql 飞牛 fnOS 应用源码（FPK）
 
 本目录是「证件号生成器」（appname `zjhsql`）飞牛 fnOS 第三方应用 **FPK 安装包的构建源码**，
-对应的发布包位于上级目录：当前版本 [`../zjhsql-1.1.7-all.fpk`](../zjhsql-1.1.7-all.fpk)，
+对应的发布包位于上级目录：当前版本 [`../zjhsql-1.1.8-all.fpk`](../zjhsql-1.1.8-all.fpk)，
 历史版本在 [`../history/`](../history/)。
 
-> 1.1.7 起正式发布包改用飞牛官方 `fnpack` 1.3.4 按标准源码布局组装并做开发者证书签名（包内多出 `META-INF/`），
-> 本目录源码与运行文件未变；`build/build_fpk.py` 产出的是未签名包，用于内容复现与内部校验。
+> 1.1.7 起正式发布包改用飞牛官方 `fnpack` 1.3.4 按标准源码布局组装并做开发者证书签名（包内多出 `META-INF/`）；
+> `build/build_fpk.py` 产出的是未签名包，用于内容复现与内部校验。
+>
+> 1.1.8 在本目录源码上做了三处界面与版本改动：`www/index.html`（页头与「关于」改显示 FPK 包版本、关于字段行式分散对齐、项目仓库链接改 FnDepot）、
+> `server/idgen.py`（`PKG_VERSION` 改为运行时读同包 `manifest`，新增 `UPSTREAM_REPO_URL`，`REPO_URL` 改指 FnDepot）、
+> `manifest`（`version = 1.1.8`）。因此 1.1.8 的 `app.tgz` 与 1.1.7 不再相同。
 
 源码抽取自桌面版 [id-number-generator](https://github.com/w5456448820/id-number-generator) V3.2.5：
 桌面 Tkinter 界面由单页 Web 界面（`www/index.html`）替代，服务端由 Python 标准库 HTTP 服务
@@ -101,6 +105,10 @@ python build/build_fpk.py -o ../dist            # 指定输出目录（默认 <s
 
 1.1.7 未改动本目录源码，仅改用官方 `fnpack` 组包并签名，故不可用 `build_fpk.py` 复现其签名包哈希；
 其 `app.tgz` 内运行文件与 1.1.6 相同（`vendor` 304 个文件），发布包哈希见 `fnpack.json` 与 `zjhsql/README.md`。
+
+1.1.8 改动了本目录的 `www/index.html`、`server/idgen.py` 与 `manifest`（版本号展示、关于字段对齐、仓库链接），
+`app.tgz` 与 1.1.7 不同（343 个条目、`vendor` 仍 304 个文件、无 `__pycache__` / `*.pyc`）；同为官方 `fnpack` 签名包，
+签名结构与 1.1.7 相同，发布包哈希见 `fnpack.json` 与 [`../README.md`](../README.md) 的安装包校验表。
 
 ## 架构说明
 

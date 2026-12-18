@@ -18,7 +18,8 @@ from datetime import date, datetime, timedelta
 APP_VERSION = "3.2.5"                 # 上游桌面版算法内核版本
 APP_VERSION_TAG = "V" + APP_VERSION
 APP_NAME = "ZhengJianHaoGenerator"
-REPO_URL = "https://github.com/w5456448820/id-number-generator"
+UPSTREAM_REPO_URL = "https://github.com/w5456448820/id-number-generator"  # 上游桌面版源码（发行版 / 检查更新）
+REPO_URL = "https://github.com/w5456448820/FnDepot"                        # 应用界面展示的项目仓库
 
 # 数据目录：app/server（与四个 JSON 同目录，随包分发）
 DATA_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -162,7 +163,29 @@ def nation_short(full):
 #   桌面版用于刷新四份数据和自更新检查，Web 版沿用同一套数据源与镜像顺序。
 # =============================================================================
 
-PKG_VERSION = "1.1.6"          # fnOS 应用包版本（与算法内核版本区分）
+_PKG_VERSION_FALLBACK = "1.1.8"   # 兜底值：找不到 manifest 时使用，打包升级时同步修改
+
+
+def _detect_pkg_version():
+    """读同包 manifest 的 version，避免包版本与界面显示脱节。"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for rel in ("../manifest", "../../manifest", "../../../manifest", "manifest"):
+        path = os.path.normpath(os.path.join(here, rel))
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                kv = {}
+                for line in f:
+                    if "=" in line:
+                        k, v = line.split("=", 1)
+                        kv[k.strip()] = v.strip()
+        except OSError:
+            continue
+        if kv.get("appname") == "zjhsql" and kv.get("version"):
+            return kv["version"]
+    return _PKG_VERSION_FALLBACK
+
+
+PKG_VERSION = _detect_pkg_version()   # fnOS 应用包版本（与算法内核版本区分）
 
 # 民政部《县以上行政区划代码》官方页面（行政区划数据的官方来源）
 MCA_URL = "https://www.mca.gov.cn/mzsj/xzqh/2023/202301xzqh.html"
@@ -221,7 +244,7 @@ SOURCE_LINKS = {
 }
 
 # 软件自身版本更新：只查上游 GitHub Releases 正式版
-RELEASE_PAGE = REPO_URL + "/releases/latest"
+RELEASE_PAGE = UPSTREAM_REPO_URL + "/releases/latest"
 RELEASE_API = ("https://api.github.com/repos/w5456448820/"
                "id-number-generator/releases/latest")
 API_MIRRORS = ("%s", "https://ghfast.top/%s",
