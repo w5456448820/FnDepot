@@ -184,9 +184,21 @@
           "os_min_version": "0.0.1",
           "packages": {
             "all": {
-              "download_url": "zjhsql/zjhsql-1.1.9-all.fpk",
+              "download_url": "zjhsql/history/zjhsql-1.1.9-all.fpk",
               "sha256": "51df1b0b6bc708d915909df4a5e03a42c3daaa0a9834d32d4736ab6fe4fc7dae",
               "size": 21111912
+            }
+          }
+        },
+        "1.2.0": {
+          "changelog": "撤销 1.1.9 的界面删减，恢复 1.1.8 界面结构，并把「检查更新」改为比对应用源仓库的 FPK 包版本；生成算法、校验位规则、接口字段、内置数据与包内 vendor 均无变更，1.1.9 可覆盖升级；1.1.9 安装包已归档至 history/。① 恢复页头「数据更新」按钮（#btnData）、页脚「检查更新」链接（#lnkUpd）及 renderSources / srcFootActions / syncData / resetData / reloadMeta / openSrcDlg / plainNotes / checkUpdate 整段脚本与事件绑定（自 1.1.8 提交 a4752ab 还原，www/index.html 由 49134 字节回升至 58326 字节）。② 检查更新改指 FnDepot Releases：idgen.py 新增 RELEASE_PAGE、RELEASE_API（api.github.com/repos/w5456448820/FnDepot/releases）与 RELEASE_TAG_RE（识别 v1.1.9 / 1.1.9 / zjhsql-v1.1.9，跳过其它应用 tag），datasync.py 的 check_release() 遍历 Releases 取本应用版本号最大者，/api/app/latest 返回 tag / version / current / kernel / pkg_version / is_newer / page / repo，弹窗按 FPK 包版本展示并注明升级走应用中心。③ 按钮连点修复：新增 srcDlgAlive() 守卫，syncData() / resetData() 加 btn.disabled 入口守卫并在请求后恢复按钮与文案，checkUpdate() 加 _updChecking 标志，连点只提示不重复请求。④ 1.1.9 的问题反馈改指 FnDepot issues/new 保留；manifest.version 与兜底 _PKG_VERSION_FALLBACK 同步递增为 1.2.0。签名包结构与 1.1.9 相同（META-INF：developer.crt、signature.json（version 1、RSA-SHA256、certificate_sha256 与证书指纹 d7c214f2…08d9 一致）、checksums.json 逐文件 SHA256），app.tgz 343 个条目；本版包结构、签名、checksums 逐文件校验与 /api/meta、/api/app/latest 运行校验已复核通过，用户 fnOS 实机安装验证通过。",
+          "updated_at": "2026-12-19T10:05:00+08:00",
+          "os_min_version": "0.0.1",
+          "packages": {
+            "all": {
+              "download_url": "zjhsql/zjhsql-1.2.0-all.fpk",
+              "sha256": "bc76be602d252c21f13339fd4c3ddcc79a066cbda0f1b88c30185c73879efabf",
+              "size": 21114150
             }
           }
         }

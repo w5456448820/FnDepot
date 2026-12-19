@@ -2,6 +2,24 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 SemVer。
 
+## [1.2.0] - 2026-12-19
+
+### 变更
+
+- 撤销 1.1.9 的界面删减，恢复 1.1.8 的界面结构：页头「数据更新」按钮（`#btnData`）、页脚「检查更新」链接（`#lnkUpd`），以及 `renderSources` / `srcFootActions` / `syncData` / `resetData` / `reloadMeta` / `openSrcDlg` / `plainNotes` / `checkUpdate` 整段脚本与事件绑定，均从 1.1.8 提交 `a4752ab` 的 `zjhsql/src/www/index.html` 还原；`www/index.html` 由 49134 字节回到 58326 字节。1.1.9 的问题反馈地址修复（`FEEDBACK_URL = REPO_URL + "/issues/new"`、`/api/meta` 下发 `feedback_url`）保留不动。
+- 检查更新改按应用源仓库发布包版本比对：`server/idgen.py` 增加 `RELEASE_PAGE = REPO_URL + "/releases/latest"`、`RELEASE_API = "https://api.github.com/repos/w5456448820/FnDepot/releases?per_page=30"` 与 `RELEASE_TAG_RE`（识别 `v1.1.9` / `1.1.9` / `zjhsql-v1.1.9` 形式，跳过其它应用 tag）；`server/datasync.py` 的 `check_release()` 遍历 FnDepot Releases、跳过 draft 与非本应用 tag，取版本号最大的 Release，返回 `tag` / `version` / `current` / `kernel` / `pkg_version` / `is_newer` / `page` / `repo`；前端弹窗显示「当前版本 V1.2.0（算法内核 3.2.5）」并注明升级走应用中心的 FPK 应用包，本页只比对包版本。
+- 数据更新与检查更新按钮连点稳定性修复：新增 `srcDlgAlive()` 守卫（仅弹层 `#dlg` 含 `dlg-src` 且遮罩打开时才刷新来源正文）；`syncData()` / `resetData()` 入口增加 `if (btn.disabled) return;`，请求结束后恢复按钮可用与原文案；`checkUpdate()` 增加 `_updChecking` 标志，检查中重复点击只提示不重复发请求。
+- `manifest` 的 `version` 递增为 `1.2.0`，`server/idgen.py` 的 `_PKG_VERSION_FALLBACK` 同步为 `1.2.0`；生成算法、校验位规则、接口字段、内置数据与 `vendor` Pillow 副本（304 个文件、x86_64 + aarch64 双架构）均无变更，1.1.9 可覆盖升级。
+- 1.1.9 安装包归档至 `zjhsql/history/zjhsql-1.1.9-all.fpk`，`fnpack.json` 中 1.1.9 的 `download_url` 同步改指 history 路径。
+
+### 验证
+
+- 构建：干净构建目录按官方标准布局组装（`manifest`、`ICON.PNG`、`ICON_256.PNG` 与 `cmd` / `config` / `wizard` 在包根，`server` / `ui` / `www` 归入 `app/`，排除 `__pycache__` 与 `*.pyc`），官方 `fnpack` 1.3.4 执行 `fnpack build` 输出 `Packing successfully.`，并以本机开发者证书签名（CN `fnOS Development: dev_aecd7fd6fb`）。
+- 签名包：size `21114150` Bytes、SHA256 `bc76be602d252c21f13339fd4c3ddcc79a066cbda0f1b88c30185c73879efabf`；外层 23 个条目，与 1.1.9 结构一致；`META-INF/checksums.json` 逐文件 SHA256 复核 16 项全部匹配；`manifest` 的 `checksum` `dfeaacb3988a3b7609c935335bd6fd5d` 与包内 `app.tgz` MD5 一致；`signature.json` 为 `version=1` / `algorithm=RSA-SHA256`，`certificate_sha256` `d7c214f2e6e0b5ce3a2f1973534ed347388291f7ce2fdda01002dd424ec108d9` 与包内 `developer.crt` 的 DER 指纹、本机开发者证书一致；私钥未入包。
+- 包内文件：`app.tgz` size `21208993`、343 个条目（`vendor` 311 个），无 `.pyc` / `__pycache__`；`www/index.html` 58326 字节，含 `btnData` / `lnkUpd` / `renderSources` / `checkUpdate` / `srcDlgAlive` / `_updChecking`；`server/idgen.py` 含 `_PKG_VERSION_FALLBACK = "1.2.0"` 与 FnDepot `RELEASE_API`；`server/datasync.py` 含 `check_release`。
+- 本地运行验证：启动 `server/server.py` 后 `/api/meta` 返回 `pkg_version=1.2.0`、`version_tag=V3.2.5`、`repo_url` 与 `feedback_url` 均指向 FnDepot；首页 58326 字节，`btnData` / `lnkUpd` 等入口齐全；`/api/app/latest` 实测返回 `tag=v1.1.9`、`version=1.1.9`、`current=1.2.0`、`kernel=3.2.5`、`pkg_version=1.2.0`、`is_newer=false`、`page=https://github.com/w5456448820/FnDepot/releases/tag/v1.1.9`；服务正常退出、端口 23180 已释放。
+- 实机安装验证：通过。用户在 fnOS 实机上安装本版签名包并实际使用，系统签名校验与界面、功能均正常。
+
 ## [1.1.9] - 2026-12-18
 
 ### 变更

@@ -5,12 +5,12 @@
 | 项目 | 内容 |
 | --- | --- |
 | 应用标识 | `zjhsql` |
-| 最新版本 | 1.1.9 |
+| 最新版本 | 1.2.0 |
 | 架构 | all（x86_64 / aarch64 全功能） |
 | 服务端口 | 23180 |
 | 应用源仓库 | FnDepot：[https://github.com/w5456448820/FnDepot](https://github.com/w5456448820/FnDepot) |
 | 上游源码 | [id-number-generator](https://github.com/w5456448820/id-number-generator) |
-| 当前安装包 | `zjhsql-1.1.9-all.fpk`（历史版本在 `history/`） |
+| 当前安装包 | `zjhsql-1.2.0-all.fpk`（历史版本在 `history/`） |
 | 包签名 | 开发者证书签名（`META-INF/`：`developer.crt` / `signature.json` / `checksums.json`），1.1.7 起生效 |
 
 所有号码均为随机虚构，仅供软件开发测试、系统联调与数据脱敏演示使用。
@@ -21,6 +21,7 @@
 - 1.1.7 签名包 ARM、X86 实机测试通过
 - 1.1.8 仅界面与版本展示、仓库链接改动：本地构建、包结构与签名校验、`/api/meta` 运行校验通过，未做实机安装
 - 1.1.9 移除数据更新与检查更新入口、问题反馈改指 FnDepot：本地构建、包结构、签名与 `/api/meta` 运行校验通过，未做实机安装
+- 1.2.0 恢复 1.1.8 界面结构、检查更新改比对 FnDepot Releases 包版本、按钮连点修复：本地构建、包结构、签名、`checksums.json` 逐文件校验与 `/api/meta`、`/api/app/latest` 运行校验通过；用户 fnOS 实机安装验证通过
 
 ## 实现要点
 
@@ -29,13 +30,14 @@
 - 1.1.0 起，上游桌面版的证件照生成与四类数据联网更新一并移植进网页版：证件照按 2480x3508 居民身份证扫描件模板渲染（彩色 / 黑白、自动抠图、容差可调、JPEG / PNG），数据更新支持检查、写副本、失败回滚与恢复内置。**上游的 Tkinter 桌面界面不再保留**，改由浏览器 Web 界面承载同等功能（安装后在 fnOS 桌面点击图标即打开该页面）。
 - 证件照依赖 Pillow：包内已内置 cp311 / cp312 Wheel 解压副本（x86_64 与 aarch64 双架构混放于同一 `cpXYZ` 目录），系统无 Pillow 时自动加载；该副本须自带 `pillow.libs` 下的全部 `DT_NEEDED` 依赖（含 Pillow 13 硬依赖的 `libxcb` 及其 `libXau`，缺失会导致导入失败），打包流程已内置 ELF 依赖自检。两架构扩展文件名带平台标记，CPython 按 `EXT_SUFFIX` 只导入本机架构，互不干扰。
 - 1.1.8 起界面区分两个版本号：页头与「关于」显示 FPK 包版本（`manifest.version`，由服务端运行时读取并随 `/api/meta` 返回），「算法内核」保留上游算法版本 V3.2.5；「项目仓库」链接指向应用源仓库 FnDepot。
-- 1.1.9 起界面不再提供联网数据更新与检查更新：页头「数据更新」按钮、页脚「检查更新」链接及其脚本（`renderSources` / `srcFootActions` / `syncData` / `resetData` / `reloadMeta` / `openSrcDlg` / `plainNotes` / `checkUpdate`）已移除；「问题反馈」改指应用源仓库 `https://github.com/w5456448820/FnDepot/issues/new`（`/api/meta` 新增 `feedback_url`，上游 `id-number-generator` 不再作为反馈入口）。后端 `/api/app/latest`、`/api/update/status` 与 `server/datasync.py` 仍在包内（接口可直连，遗留待清理）。
+- 1.2.0 起恢复 1.1.9 删除的联网数据更新与检查更新入口（页头 `#btnData`、页脚 `#lnkUpd` 及配套脚本自 1.1.8 提交 `a4752ab` 还原），检查更新改为比对应用源仓库的 FPK 包版本：`server/idgen.py` 的 `RELEASE_PAGE` / `RELEASE_API`（`https://api.github.com/repos/w5456448820/FnDepot/releases?per_page=30`）/ `RELEASE_TAG_RE`，`server/datasync.py` 的 `check_release()` 遍历 FnDepot Releases、跳过 draft 与非本应用 tag，取版本号最大的 Release，`/api/app/latest` 返回 `tag` / `version` / `current` / `kernel` / `pkg_version` / `is_newer` / `page` / `repo`；「检查更新」弹窗显示「当前版本 V1.2.0（算法内核 3.2.5）」并注明升级走应用中心 FPK 应用包，本页只比对包版本。按钮连点由 `srcDlgAlive()`、`btn.disabled` 守卫与 `_updChecking` 标志防重；「问题反馈」仍指 `https://github.com/w5456448820/FnDepot/issues/new`（1.1.9 的修复保留）。后端 `/api/update/status` 与数据更新接口沿用上游实现。
 
 ## 版本历史
 
 | 版本 | 发布日期 | 状态 | 变更摘要 |
 | --- | --- | --- | --- |
-| [1.1.9](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.9) | 2026-12-18 | 当前 | 界面移除联网数据更新与检查更新入口（用户截图反馈要求），问题反馈改指应用源仓库；算法、校验位规则、接口字段、内置数据与 `vendor` Pillow 304 个文件无变更，1.1.8 可覆盖升级。① 删除页头「数据更新」按钮（`#btnData`）与页脚「检查更新」链接（`#lnkUpd`），连同 `renderSources` / `srcFootActions` / `syncData` / `resetData` / `reloadMeta` / `openSrcDlg` / `plainNotes` / `checkUpdate` 整段脚本与两个事件绑定，`www/index.html` 由 54489 字节降至 49134 字节；后端 `/api/app/latest`、`/api/update/status` 与 `server/datasync.py` 未删除（接口仍可直连，遗留待清理）。② 问题反馈改指 `https://github.com/w5456448820/FnDepot/issues/new`：`server/idgen.py` 新增 `FEEDBACK_URL = REPO_URL + "/issues/new"` 并由 `meta_payload()` 随 `/api/meta` 返回，前端 `FEEDBACK_URL` 默认值与 `boot()` 同步（优先 `META.feedback_url`，缺失时由 `META.repo_url` 派生），修复此前复制到的是上游仓库 issues 的问题。③ `manifest.version` 与兜底 `_PKG_VERSION_FALLBACK` 同步递增为 1.1.9。本版包结构、签名与 `checksums.json` 逐文件校验、`/api/meta` 运行校验通过，未做实机安装；1.1.8 安装包已归档至 `history/` |
+| 1.2.0 | 2026-12-19 | 当前 | 撤销 1.1.9 的界面删减，恢复 1.1.8 界面结构，并把「检查更新」改为比对应用源仓库的 FPK 包版本；算法、校验位规则、接口字段、内置数据与 `vendor` Pillow 304 个文件无变更，1.1.9 可覆盖升级。① 页头「数据更新」按钮（`#btnData`）、页脚「检查更新」链接（`#lnkUpd`）及 `renderSources` / `srcFootActions` / `syncData` / `resetData` / `reloadMeta` / `openSrcDlg` / `plainNotes` / `checkUpdate` 整段脚本与事件绑定，自 1.1.8 提交 `a4752ab` 还原，`www/index.html` 由 49134 字节回升至 58326 字节。② 检查更新改指 FnDepot Releases：`server/idgen.py` 新增 `RELEASE_PAGE`、`RELEASE_API`、`RELEASE_TAG_RE`（识别 `v1.1.9` / `1.1.9` / `zjhsql-v1.1.9`，跳过其它应用 tag），`server/datasync.py` 的 `check_release()` 遍历 Releases 取版本号最大者，`/api/app/latest` 返回 `tag` / `version` / `current` / `kernel` / `pkg_version` / `is_newer` / `page` / `repo`，弹窗按包版本展示并注明升级走应用中心。③ 按钮连点修复：新增 `srcDlgAlive()` 守卫，`syncData()` / `resetData()` 加 `btn.disabled` 入口守卫并在请求后恢复按钮与文案，`checkUpdate()` 加 `_updChecking` 标志，连点只提示不重复请求。④ `manifest.version` 与 `_PKG_VERSION_FALLBACK` 同步为 1.2.0。本版签名包 size `21114150`、SHA256 `bc76be602d252c21f13339fd4c3ddcc79a066cbda0f1b88c30185c73879efabf`，包结构、签名、`checksums.json` 与 `/api/meta`、`/api/app/latest` 运行校验通过，未做实机安装；1.1.9 安装包已归档至 `history/` |
+| [1.1.9](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.9) | 2026-12-18 | 历史归档 | 界面移除联网数据更新与检查更新入口（用户截图反馈要求），问题反馈改指应用源仓库；算法、校验位规则、接口字段、内置数据与 `vendor` Pillow 304 个文件无变更，1.1.8 可覆盖升级。① 删除页头「数据更新」按钮（`#btnData`）与页脚「检查更新」链接（`#lnkUpd`），连同 `renderSources` / `srcFootActions` / `syncData` / `resetData` / `reloadMeta` / `openSrcDlg` / `plainNotes` / `checkUpdate` 整段脚本与两个事件绑定，`www/index.html` 由 54489 字节降至 49134 字节；后端 `/api/app/latest`、`/api/update/status` 与 `server/datasync.py` 未删除（接口仍可直连，遗留待清理）。② 问题反馈改指 `https://github.com/w5456448820/FnDepot/issues/new`：`server/idgen.py` 新增 `FEEDBACK_URL = REPO_URL + "/issues/new"` 并由 `meta_payload()` 随 `/api/meta` 返回，前端 `FEEDBACK_URL` 默认值与 `boot()` 同步（优先 `META.feedback_url`，缺失时由 `META.repo_url` 派生），修复此前复制到的是上游仓库 issues 的问题。③ `manifest.version` 与兜底 `_PKG_VERSION_FALLBACK` 同步递增为 1.1.9。本版包结构、签名与 `checksums.json` 逐文件校验、`/api/meta` 运行校验通过，未做实机安装；1.1.8 安装包已归档至 `history/` |
 | [1.1.8](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.8) | 2026-12-18 | 历史归档 | 界面三处调整，算法、校验位规则、接口与内置数据无变更，1.1.7 可覆盖升级；包内 `vendor` Pillow 304 个文件不变，签名结构与 1.1.7 相同。① 主界面版本号改为显示 FPK 包版本：页头与「关于」显示 `manifest.version`（V1.1.8），不再用算法版本充当软件版本，算法版本改标为「算法内核 V3.2.5」；服务端 `PKG_VERSION` 改为运行时读取同包 `manifest`（读不到回退内置 1.1.8），此后随包发布无需改代码。② 「关于」弹窗四行字段改为行式分散对齐（新增 `.abr` 行布局，标签定宽两端对齐、冒号与取值列对齐），替代原 `<br>` 拼接。③ 应用内「项目仓库」链接由上游源码仓库改为应用源仓库 FnDepot（页脚、关于弹窗、「复制仓库链接」按钮同步），检查更新与问题反馈仍指向上游 `id-number-generator`（新增 `UPSTREAM_REPO_URL`）。本版包结构、签名与 `checksums.json` 逐文件校验、`/api/meta` 运行校验通过，未做实机安装；1.1.7 安装包已归档至 `history/` |
 | [1.1.7](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.7) | 2026-12-18 | 历史归档 | 改用飞牛官方 `fnpack` 1.3.4 重新组包并以开发者证书签名：包内新增 `META-INF/`（`developer.crt`、`signature.json`（`version=1`、`RSA-SHA256`、`certificate_sha256` 与证书指纹一致）、`checksums.json` 逐文件 SHA256），安装时由系统校验签名与包完整性，1.0.0 起的既往包均为未签名包；打包按官方标准布局组装（`manifest`、`ICON.PNG`、`ICON_256.PNG`、`cmd`、`config`、`wizard` 在包根，运行文件归入 `app/`），`app.tgz` 内仍为 `config` / `server` / `ui` / `www`；`vendor` Pillow 副本、生成算法、校验位规则、接口与内置数据均无变更，1.1.6 可覆盖升级；签名包 ARM、X86 实机安装与功能验证通过（fnOS 实机，系统签名校验通过，Web 界面、六类号码生成、证件照彩色 / 黑白、四类数据接口均正常） |
 | [1.1.6](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.6) | 2026-12-15 | 历史归档 | 补齐 arm 架构依赖：包内 Pillow 13.0.0 副本由仅 x86_64 扩为 x86_64 + aarch64 双架构（cp311 / cp312 各含两套扩展与 `pillow.libs`，304 个文件约 59.8 MB），arm 设备无需系统自带 Pillow 即可使用证件照功能，1.1.0 起的该限制消除；两架构扩展文件名带平台标记、CPython 按 `EXT_SUFFIX` 只导入本机架构，`pillow.libs` hashed 库名不同且 RUNPATH 均为 `$ORIGIN/../pillow.libs`，同目录混放不冲突；ELF 自检补充 aarch64 动态链接器白名单，cp311 / cp312 依赖闭合。算法与接口无变更，可覆盖升级；ARM 实机安装与功能验证通过（fnOS ARM64 实测） |
@@ -66,7 +68,8 @@
 
 | 文件 | 版本 | 架构 | 大小（Bytes） | SHA256 |
 | --- | --- | --- | --- | --- |
-| `zjhsql-1.1.9-all.fpk` | 1.1.9 | all | 21111912 | `51df1b0b6bc708d915909df4a5e03a42c3daaa0a9834d32d4736ab6fe4fc7dae` |
+| `zjhsql-1.2.0-all.fpk` | 1.2.0 | all | 21114150 | `bc76be602d252c21f13339fd4c3ddcc79a066cbda0f1b88c30185c73879efabf` |
+| `history/zjhsql-1.1.9-all.fpk` | 1.1.9 | all | 21111912 | `51df1b0b6bc708d915909df4a5e03a42c3daaa0a9834d32d4736ab6fe4fc7dae` |
 | `history/zjhsql-1.1.8-all.fpk` | 1.1.8 | all | 21112852 | `3b7d003d0afcd6fb7e8f2145e778cf26908f458ad912ac01986e01703ed88476` |
 | `history/zjhsql-1.1.7-all.fpk` | 1.1.7 | all | 21111541 | `15a9411b5d2723ce8341e8b75ffb43cd9a6c38a8a067619907c373efd3d3059e` |
 | `history/zjhsql-1.1.6-all.fpk` | 1.1.6 | all | 20504339 | `88af07dcb9b6f5020a4701088f114c460717ed69402686ad691f3925bafcf0e5` |

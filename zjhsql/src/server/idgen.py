@@ -164,7 +164,7 @@ def nation_short(full):
 #   桌面版用于刷新四份数据和自更新检查，Web 版沿用同一套数据源与镜像顺序。
 # =============================================================================
 
-_PKG_VERSION_FALLBACK = "1.1.9"   # 兜底值：找不到 manifest 时使用，打包升级时同步修改
+_PKG_VERSION_FALLBACK = "1.2.0"   # 兜底值：找不到 manifest 时使用，打包升级时同步修改
 
 
 def _detect_pkg_version():
@@ -244,10 +244,13 @@ SOURCE_LINKS = {
                      ("转载", "https://github.com/Lingtin/json-in-common-use")],
 }
 
-# 软件自身版本更新：只查上游 GitHub Releases 正式版
-RELEASE_PAGE = UPSTREAM_REPO_URL + "/releases/latest"
-RELEASE_API = ("https://api.github.com/repos/w5456448820/"
-               "id-number-generator/releases/latest")
+# 软件自身版本更新：查 FnDepot 自己的 Releases（fnOS 应用包 = FPK，走包版本号）
+RELEASE_PAGE = REPO_URL + "/releases/latest"
+RELEASE_API = ("https://api.github.com/repos/w5456448820/FnDepot/"
+               "releases?per_page=30")
+# Release tag 命名：v1.1.9 / 1.1.9 / zjhsql-v1.1.9 均认，其它应用的包 tag 自动跳过
+RELEASE_TAG_RE = re.compile(r"^(?:zjhsql|zjhsql[-_ ]fnos)?[-_ ]?[vV]?"
+                            r"(\d+(?:\.\d+){0,3})$", re.I)
 API_MIRRORS = ("%s", "https://ghfast.top/%s",
                "https://gh-proxy.com/%s", "https://ghproxy.net/%s")
 NET_TIMEOUT = 60               # 单个数据源超时（秒），避免页面长时间等待

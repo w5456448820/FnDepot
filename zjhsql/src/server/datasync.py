@@ -523,11 +523,19 @@ def _ver_tuple(text):
     return tuple(out[:4])
 
 
-def check_release(timeout=20):
-    """查询上游 GitHub Releases 最新正式版，与当前算法内核版本比较
+def _rel_version(rel):
+    """从 Release 记录解析本应用的包版本号；非本应用的 tag 返回 None"""
+    tag = str(rel.get("tag_name") or "").strip()
+    m = idgen.RELEASE_TAG_RE.match(tag)
+    return m.group(1) if m else None
 
-    桌面版可直接下载 exe 自更新；fnOS 版的升级走应用包，
-    因此这里只回报「是否有更新 + 发布页链接」，由用户到 FnDepot 升级。
+
+def check_release(timeout=20):
+    """查询 FnDepot 自己的 Releases，与本机 FPK 包版本比较
+
+    fnOS 版的升级走应用包（FPK），所以比较对象是包版本 PKG_VERSION，
+    与算法内核版本 APP_VERSION 无关；只回报「是否有更新 + 发布页链接」，
+    由用户到 FnDepot / 应用中心升级。
     """
     last = None
     for tpl in idgen.API_MIRRORS:
@@ -535,27 +543,40 @@ def check_release(timeout=20):
         try:
             raw = _http_get(url, timeout)
             data = json.loads(raw.decode("utf-8", "ignore"))
-            tag = str(data.get("tag_name") or "").strip()
-            ver = tag.lstrip("vV")
-            if not ver:
-                raise UpdateError("发布信息缺少版本号")
+            if isinstance(data, dict):
+                data = [data]
+            best = None
+            for rel in data or []:
+                if not isinstance(rel, dict) or rel.get("draft"):
+                    continue
+                ver = _rel_version(rel)
+                if not ver:
+                    continue
+                if best is None or _ver_tuple(ver) > _ver_tuple(best[0]):
+                    best = (ver, rel)
+            if best is None:
+                raise UpdateError("未找到本应用的应用包发布记录")
+            ver, rel = best
+            tag = str(rel.get("tag_name") or ("v" + ver)).strip()
             return {"ok": True,
                     "tag": tag,
                     "version": ver,
-                    "current": idgen.APP_VERSION,
+                    "current": idgen.PKG_VERSION,
+                    "kernel": idgen.APP_VERSION,
                     "pkg_version": idgen.PKG_VERSION,
-                    "is_newer": _ver_tuple(ver) > _ver_tuple(idgen.APP_VERSION),
-                    "prerelease": bool(data.get("prerelease")),
-                    "name": data.get("name") or tag,
-                    "notes": (data.get("body") or "")[:4000],
-                    "published": data.get("published_at") or "",
-                    "page": data.get("html_url") or idgen.RELEASE_PAGE,
+                    "is_newer": _ver_tuple(ver) > _ver_tuple(idgen.PKG_VERSION),
+                    "prerelease": bool(rel.get("prerelease")),
+                    "name": rel.get("name") or tag,
+                    "notes": (rel.get("body") or "")[:4000],
+                    "published": rel.get("published_at") or "",
+                    "page": rel.get("html_url") or idgen.RELEASE_PAGE,
                     "repo": idgen.REPO_URL}
         except Exception as e:
             last = e
     return {"ok": False,
             "error": "版本信息获取失败（%s）" % (last or "数据源不可达"),
-            "current": idgen.APP_VERSION,
+            "current": idgen.PKG_VERSION,
             "pkg_version": idgen.PKG_VERSION,
+            "kernel": idgen.APP_VERSION,
             "page": idgen.RELEASE_PAGE,
             "repo": idgen.REPO_URL}
