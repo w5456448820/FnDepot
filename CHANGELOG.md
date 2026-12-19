@@ -11,6 +11,7 @@
 - 数据更新与检查更新按钮连点稳定性修复：新增 `srcDlgAlive()` 守卫（仅弹层 `#dlg` 含 `dlg-src` 且遮罩打开时才刷新来源正文）；`syncData()` / `resetData()` 入口增加 `if (btn.disabled) return;`，请求结束后恢复按钮可用与原文案；`checkUpdate()` 增加 `_updChecking` 标志，检查中重复点击只提示不重复发请求。
 - `manifest` 的 `version` 递增为 `1.2.0`，`server/idgen.py` 的 `_PKG_VERSION_FALLBACK` 同步为 `1.2.0`；生成算法、校验位规则、接口字段、内置数据与 `vendor` Pillow 副本（304 个文件、x86_64 + aarch64 双架构）均无变更，1.1.9 可覆盖升级。
 - 1.1.9 安装包归档至 `zjhsql/history/zjhsql-1.1.9-all.fpk`，`fnpack.json` 中 1.1.9 的 `download_url` 同步改指 history 路径。
+- 预览图整体换新：`zjhsql/previews/` 内原 5 张旧图（`preview_1_page` / `preview_2_dropdown` / `preview_3_generate` / `preview_4_photo` / `preview_5_update`）全部删除，替换为 9 张 1920×1080 实拍图——`preview_1_page`（首页）、`preview_2_dropdown`（下拉候选面板）、`preview_3_generate`（生成结果）、`preview_4_biz`（企业类三号）、`preview_5_phone_bank`（手机号与银行卡号）、`preview_6_photo`（证件照）、`preview_7_update`（数据来源与联网更新）、`preview_8_about`（关于弹窗）、`preview_9_checkupdate`（检查更新弹窗）；`fnpack.json` 的 `preview_urls` 同步为九项，根 `README.md` 目录结构树同步更新。仅仓库展示素材变更，安装包、`releases` 登记与哈希均未变动。
 
 ### 验证
 

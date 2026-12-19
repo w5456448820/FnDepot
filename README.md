@@ -43,11 +43,15 @@
     ├── zjhsql-1.2.0-all.fpk          # 当前版本（开发者证书签名包）
     ├── icon.png
     ├── previews/
-    │   ├── preview_1_page.png
-    │   ├── preview_2_dropdown.png
-    │   ├── preview_3_generate.png
-    │   ├── preview_4_photo.png
-    │   └── preview_5_update.png
+    │   ├── preview_1_page.png            # 首页双栏卡片界面
+    │   ├── preview_2_dropdown.png        # 自定义下拉候选面板
+    │   ├── preview_3_generate.png        # 生成结果输出
+    │   ├── preview_4_biz.png             # 企业类三号（统一社会信用代码 / 注册号 / 组织机构代码）
+    │   ├── preview_5_phone_bank.png      # 手机号码与银行卡号
+    │   ├── preview_6_photo.png           # 居民身份证件照生成
+    │   ├── preview_7_update.png          # 数据来源与联网更新
+    │   ├── preview_8_about.png           # 关于弹窗
+    │   └── preview_9_checkupdate.png     # 检查更新弹窗
     ├── history/                      # 历史版本归档
     │   ├── zjhsql-1.1.9-all.fpk
     │   ├── zjhsql-1.1.8-all.fpk
