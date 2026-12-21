@@ -11,6 +11,13 @@
 - 启动提示同步调整：非回环监听时由 1.2.1 的「越界告警」改为正常启动提示，输出 `listening on HOST:PORT (tcp)，对局域网开放；写接口已启用内网来源限制与会话鉴权`。文件头与 `HOST` 附近注释同步更新。只读接口（`/api/health`、`/api/districts`、`/api/meta`、`/api/session`、`/api/generate` 等）行为不变。
 - `manifest` 的 `version` 递增为 `1.2.2`，`server/idgen.py` 的 `_PKG_VERSION_FALLBACK` 同步为 `1.2.2`；生成算法、校验位规则、内置数据、界面与 `fnpack.json` 下载地址均无变更，1.2.1 可直接覆盖升级。
 
+### 验证
+
+- 编译校验：`python -m py_compile zjhsql/src/server/server.py` 通过；未签名构建产物 SHA256 `c00742bb…698bc`，经 fnpack 1.3.4 官方签名，签名包 size `21119637` Bytes、SHA256 `75de220c0dbd9aadf99aae02a248c54fdfdd5f892f40e10d5ef5983015f05dd8`。
+- 签名包校验：`META-INF/signature.json` 为 `algorithm=RSA-SHA256`，`certificate_sha256` `d7c214f2e6e0b5ce3a2f1973534ed347388291f7ce2fdda01002dd424ec108d9` 与本机开发者证书一致；`META-INF/checksums.json` 逐文件 SHA256 复核 16 项全部匹配。
+- 本地运行验证（局域网 IP 直连）：`/api/health`、`/api/meta` 均返回 `pkg_version=1.2.2`，页面经 `http://<NAS_IP>:23180` 可正常访问，1.2.1 的回环绑定导致的「拒绝连接」已消失；`/api/session` 返回 200；无 `Origin` 的写请求返回 403，同源但缺 `X-ZJS-Token` 的写请求返回 401/403，内网来源白名单与会话鉴权同时生效。
+- 实机安装验证：通过。用户在 fnOS 实机上覆盖安装本版签名包（1.2.0 → 1.2.2），系统签名校验正常，应用中心页面正常打开，数据更新与恢复入口可用，功能无异常。
+
 ## [1.2.1] - 2026-12-21
 
 ### 安全修复
