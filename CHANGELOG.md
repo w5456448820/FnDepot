@@ -2,6 +2,27 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 SemVer。
 
+## [1.2.2] - 2026-12-21
+
+### 修复
+
+- 修复 1.2.1 引入的访问中断：1.2.1 将 TCP 绑定收紧为回环地址 `127.0.0.1:PORT`，导致 fnOS 桌面 iframe（`ui/config` 声明 `port` 23180）与浏览器直连 `http://<NAS_IP>:23180` 均不可达，页面报「拒绝连接请求」。1.2.2 将 `server/server.py` 的 `HOST` 默认值恢复为 `0.0.0.0`（`BIND_HOST` 环境变量覆盖能力保留），TCP 模式下页面重新对局域网开放。
+- 补足监听收紧带来的安全缺口：新增写接口内网来源白名单 `_is_internal_ip()`（标准库 `ipaddress`，无第三方依赖），允许 IPv4 回环 `127.0.0.0/8`、私有网段 `10.0.0.0/8` / `172.16.0.0/12` / `192.168.0.0/16`、IPv4 链路本地 `169.254.0.0/16`，以及 IPv6 回环 `::1/128`、唯一本地地址 `fc00::/7`、链路本地 `fe80::/10`；`::ffff:x.x.x.x` 形式的 IPv4-mapped IPv6 先归一化为 IPv4 再判断。`_guard_write()` 校验链最前面增加该检查，来源非内网时返回 403 并写 `audit: deny write ...` 审计日志；原有的同源校验、会话 Cookie 与 `X-ZJS-Token` 令牌双提交校验、写操作 2 秒最小间隔限制顺序不变、全部保留，安全能力相对 1.2.1 不回退。
+- 启动提示同步调整：非回环监听时由 1.2.1 的「越界告警」改为正常启动提示，输出 `listening on HOST:PORT (tcp)，对局域网开放；写接口已启用内网来源限制与会话鉴权`。文件头与 `HOST` 附近注释同步更新。只读接口（`/api/health`、`/api/districts`、`/api/meta`、`/api/session`、`/api/generate` 等）行为不变。
+- `manifest` 的 `version` 递增为 `1.2.2`，`server/idgen.py` 的 `_PKG_VERSION_FALLBACK` 同步为 `1.2.2`；生成算法、校验位规则、内置数据、界面与 `fnpack.json` 下载地址均无变更，1.2.1 可直接覆盖升级。
+
+## [1.2.1] - 2026-12-21
+
+### 安全修复
+
+- 应用中心审核驳回项（数据管理接口未校验用户身份、端口对全部 IPv4 接口开放）已修复，均为后端行为变更，界面与功能路径不变。
+- 新增会话身份机制：`GET /api/session` 下发 HttpOnly + SameSite=Lax 的 `zjs_sid` Cookie（30 分钟滑动过期），响应体返回与该会话绑定的写操作令牌；会话表由 `SESSIONS` / `SESSIONS_LOCK` 在进程内维护，`_sweep_sessions()` 定时清理过期条目。
+- 数据管理写接口 `/api/update`、`/api/update/sync`、`/api/data/reset` 统一加 `_guard_write()` 权限检查，依次校验：来源同源（`Origin` / `Referer` 主机须与 `Host` / `X-Forwarded-Host` 一致）→ 会话有效 → `X-ZJS-Token` 与 Cookie 会话令牌双提交且 `hmac.compare_digest` 匹配 → 写操作最小间隔 2 秒（超频返回 429）。校验失败返回 401/403 并写 `audit: deny write ...` 审计日志，合法请求写 `audit: allow write ...`；只读接口与生成类接口不受影响。
+- TCP 监听收紧：由 `0.0.0.0:PORT` 改为回环地址 `127.0.0.1:PORT`，端口不再对局域网 / 公网开放；如需外部访问可用环境变量 `BIND_HOST` 显式覆盖，启动时会打印越界告警。飞牛统一网关场景仍走 Unix socket，行为不变。
+- 前端 `postJson()` 改为先取会话令牌再携带 `X-ZJS-Token` 提交，`fetch` 统一带 `credentials: "same-origin"`；收到 401/403 时自动重建会话并重试一次，页面刷新后无需手动干预。
+- 请求体上限 `MAX_BODY` 统一为模块级常量，避免与鉴权常量重复定义。
+- `manifest` 的 `version` 递增为 `1.2.1`，`server/idgen.py` 的 `_PKG_VERSION_FALLBACK` 同步为 `1.2.1`；生成算法、校验位规则、内置数据、`vendor` Pillow 副本与 `fnpack.json` 的下载地址均无变更，1.2.0 可直接覆盖升级。
+
 ## [1.2.0] - 2026-12-19
 
 ### 变更

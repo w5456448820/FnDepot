@@ -2,13 +2,21 @@
 """
 证件号生成器 · fnOS 版后端
 仅使用 Python 标准库，无第三方依赖。
-监听方式：优先 Unix socket（SOCKET_PATH，飞牛统一网关），否则 TCP（PORT）。
+监听方式：优先 Unix socket（SOCKET_PATH，飞牛统一网关），否则 TCP 默认绑定
+0.0.0.0（PORT，BIND_HOST 可显式覆盖），对局域网提供页面访问，端口不对公网放行。
+写操作（数据更新 / 数据恢复）由「会话 Cookie + 令牌头双重校验 + 同源校验 +
+写频率限制 + 审计日志」保护，并新增「仅允许内网来源」限制。
 """
+import hmac
+import ipaddress
 import json
 import os
+import secrets
 import socket
 import socketserver
 import sys
+import threading
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -54,6 +62,80 @@ for _k in ("PORT", "TRIM_SERVICE_PORT", "SERVICE_PORT"):
 SOCKET_PATH = os.environ.get("SOCKET_PATH") or ""
 PREFIX = (os.environ.get("GATEWAY_PREFIX") or "").rstrip("/")
 
+# TCP 模式默认绑定 0.0.0.0：fnOS 桌面 iframe（ui/config 声明 port 23180）与浏览器
+# 直连 http://<NAS_IP>:PORT 都需要监听非回环地址才能访问。端口不对公网放行，
+# 由路由器/防火墙与内网来源白名单限制可达范围；可用 BIND_HOST 显式覆盖监听地址。
+# 写操作不依赖网络位置做鉴权，仍受「会话 Cookie + 令牌头」双重校验、同源校验、
+# 写频率限制与审计日志保护，并额外要求来源地址为内网（回环 / 私有 / 链路本地）。
+HOST = (os.environ.get("BIND_HOST") or "0.0.0.0").strip() or "0.0.0.0"
+
+# 写接口来源白名单：仅允许内网与回环地址发起数据更新 / 数据恢复
+_INTERNAL_NETS_V4 = tuple(ipaddress.ip_network(n) for n in (
+    "127.0.0.0/8",                            # IPv4 回环
+    "10.0.0.0/8",                             # 私有网段 10/8
+    "172.16.0.0/12",                          # 私有网段 172.16/12
+    "192.168.0.0/16",                         # 私有网段 192.168/16
+    "169.254.0.0/16",                         # IPv4 链路本地
+))
+_INTERNAL_NETS_V6 = tuple(ipaddress.ip_network(n) for n in (
+    "::1/128",                                # IPv6 回环
+    "fc00::/7",                               # IPv6 唯一本地地址
+    "fe80::/10",                              # IPv6 链路本地
+))
+
+
+def _is_internal_ip(ip):
+    """判断请求来源是否为内网 / 回环地址。
+
+    IPv4-mapped IPv6（::ffff:192.168.1.10）先归一化为 IPv4 再判断；
+    地址解析失败（空值、非法字面量）一律视为非内网。
+    """
+    try:
+        addr = ipaddress.ip_address((ip or "").strip())
+    except ValueError:
+        return False
+    mapped = getattr(addr, "ipv4_mapped", None)
+    if mapped is not None:
+        addr = mapped
+    nets = _INTERNAL_NETS_V4 if addr.version == 4 else _INTERNAL_NETS_V6
+    return any(addr in net for net in nets)
+
+# ---------- 数据管理接口的身份验证与权限检查 ----------
+# 数据更新 / 数据恢复属于写操作，会覆盖或删除 $TRIM_PKGVAR/data 下的持久数据，
+# 因此必须校验调用方身份：
+#   1) 来源同源校验：Origin/Referer 的主机必须与本次请求的 Host 一致，
+#      阻止跨站伪造请求（CSRF）直接触发写操作；
+#   2) 会话令牌：GET /api/session 下发一次性会话（HttpOnly Cookie）+ 与
+#      会话绑定的令牌，写操作必须在请求头 X-ZJS-Token 中回传该令牌，
+#      双提交（Cookie + Header）保证令牌不是被跨站读取的；
+#   3) 频率限制：同一会话两次写操作之间至少间隔 WRITE_MIN_INTERVAL 秒，
+#      写操作全部写审计日志（sys.stdout / fnOS 应用日志）。
+COOKIE_NAME = "zjs_sid"
+SESSION_TTL = 1800               # 会话与令牌有效期（秒），写操作会滑动续期
+WRITE_MIN_INTERVAL = 2.0         # 同一会话两次写操作的最小间隔（秒）
+MAX_BODY = 16 * 1024 * 1024      # 证件照上传头像上限（base64 后约 10MB）
+
+SESSIONS = {}                    # sid -> {"token": str, "exp": float, "last": float}
+SESSIONS_LOCK = threading.Lock()
+
+
+def _sweep_sessions(now=None):
+    """清理过期会话；持锁调用"""
+    now = time.time() if now is None else now
+    for sid in [k for k, v in SESSIONS.items() if v["exp"] < now]:
+        SESSIONS.pop(sid, None)
+
+
+def new_session():
+    """建立会话，返回 (sid, token)"""
+    sid = secrets.token_urlsafe(24)
+    token = secrets.token_urlsafe(32)
+    with SESSIONS_LOCK:
+        now = time.time()
+        _sweep_sessions(now)
+        SESSIONS[sid] = {"token": token, "exp": now + SESSION_TTL, "last": 0.0}
+    return sid, token
+
 MIME = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -71,7 +153,6 @@ _DISTRICTS_CACHE = None
 _META_CACHE = None
 _DISTRICTS_STAMP = None
 _META_STAMP = None
-MAX_BODY = 16 * 1024 * 1024          # 证件照上传头像上限（base64 后约 10MB）
 
 
 def _data_stamp():
@@ -155,9 +236,119 @@ class Handler(BaseHTTPRequestHandler):
             body = f.read()
         self._send(200, body, MIME.get(ext, "application/octet-stream"))
 
+    # ---------- 身份验证与权限检查 ----------
+    def _cookies(self):
+        jar = {}
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            if "=" in part:
+                key, val = part.split("=", 1)
+                jar[key.strip()] = val.strip()
+        return jar
+
+    @staticmethod
+    def _pure_host(value):
+        """取出 URL / Host 头中的主机名部分（去 scheme、端口、路径）"""
+        value = (value or "").strip().lower()
+        if "//" in value or value.startswith("/"):
+            try:
+                value = urllib.parse.urlsplit(value).netloc or ""
+            except Exception:                      # noqa: BLE001
+                return ""
+        if value.startswith("["):                  # IPv6 字面量
+            return value.split("]")[0] + "]"
+        return value.split(":")[0]
+
+    def _same_origin(self):
+        """来源同源校验：Origin（优先）/ Referer 的主机必须与本次请求的 Host 一致。
+
+        网关可能透传原始 Host，也可能改写为内部地址，故 Host 与 X-Forwarded-Host
+        都接受；只比较主机名，不比较 scheme 与端口（网关常见 http→https 改写）。
+        """
+        src = (self.headers.get("Origin") or self.headers.get("Referer")
+               or "").strip()
+        if not src:
+            return False
+        src_host = self._pure_host(src)
+        if not src_host:
+            return False
+        candidates = set()
+        for head in ("X-Forwarded-Host", "Host"):
+            host = self._pure_host(self.headers.get(head) or "")
+            if host:
+                candidates.add(host)
+        return src_host in candidates
+
+    def _deny_write(self, action, reason, code):
+        sys.stdout.write("audit: deny write %s from %s (%s)\n"
+                         % (action, self.address_string(), reason))
+        sys.stdout.flush()
+        self._json({"ok": False, "error": reason}, code)
+
+    def _guard_write(self, action):
+        """数据管理类（更新 / 恢复）接口的身份验证与权限检查。
+
+        依次校验：内网来源 → 来源同源 → 会话有效 → 令牌匹配（双提交）→ 频率限制。
+        通过返回 True 并刷新会话有效期，否则已回错误响应并返回 False。
+        """
+        client_ip = self.client_address[0] if self.client_address else ""
+        if not _is_internal_ip(client_ip):
+            self._deny_write(action,
+                             "来源校验失败：仅允许内网地址发起写操作", 403)
+            return False
+
+        if not self._same_origin():
+            self._deny_write(action,
+                             "来源校验失败：仅允许从应用页面内部发起的写操作", 403)
+            return False
+
+        sid = self._cookies().get(COOKIE_NAME, "")
+        token = (self.headers.get("X-ZJS-Token") or "").strip()
+        now = time.time()
+        deny = None
+        with SESSIONS_LOCK:
+            sess = SESSIONS.get(sid) if sid else None
+            if not sess or sess["exp"] < now:
+                deny = ("身份校验失败：会话无效或已过期，请刷新页面后重试", 401)
+            elif not token or not hmac.compare_digest(sess["token"], token):
+                deny = ("身份校验失败：请求令牌无效", 401)
+            elif now - sess["last"] < WRITE_MIN_INTERVAL:
+                deny = ("操作过于频繁，请稍后重试", 429)
+            else:
+                sess["last"] = now
+                sess["exp"] = now + SESSION_TTL
+        if deny:
+            self._deny_write(action, deny[0], deny[1])
+            return False
+        sys.stdout.write("audit: allow write %s from %s\n"
+                         % (action, self.address_string()))
+        sys.stdout.flush()
+        return True
+
+    def _issue_session(self):
+        """建立（或续期）浏览器会话：HttpOnly Cookie 存放会话号，
+        响应体返回与该会话绑定的写操作令牌。"""
+        sid = self._cookies().get(COOKIE_NAME, "")
+        token = ""
+        now = time.time()
+        with SESSIONS_LOCK:
+            sess = SESSIONS.get(sid) if sid else None
+            if sess and sess["exp"] >= now:
+                sess["exp"] = now + SESSION_TTL
+                token = sess["token"]
+        if not token:
+            sid, token = new_session()
+        cookie = ("%s=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=%d"
+                  % (COOKIE_NAME, sid, SESSION_TTL))
+        body = json.dumps({"ok": True, "token": token, "ttl": SESSION_TTL},
+                          ensure_ascii=False).encode("utf-8")
+        self._send(200, body, MIME[".json"], {"Set-Cookie": cookie})
+
     # ---------- 路由 ----------
     def do_GET(self):
         path = self._strip_prefix(self.path)
+        if path == "/api/session":
+            self._issue_session()
+            return
         if path == "/api/districts":
             self._send(200, districts_json(), MIME[".json"])
             return
@@ -230,6 +421,8 @@ class Handler(BaseHTTPRequestHandler):
             self._api_photo()
             return
         if path == "/api/update":
+            if not self._guard_write("update"):
+                return
             if datasync is None:
                 self._json({"ok": False, "error": "联网更新模块不可用：%s" % _DATA_ERR}, 200)
                 return
@@ -241,6 +434,8 @@ class Handler(BaseHTTPRequestHandler):
                         "message": "已开始更新" if started else "已有更新任务在执行"})
             return
         if path == "/api/update/sync":
+            if not self._guard_write("update-sync"):
+                return
             if datasync is None:
                 self._json({"ok": False, "error": "联网更新模块不可用：%s" % _DATA_ERR}, 200)
                 return
@@ -251,6 +446,8 @@ class Handler(BaseHTTPRequestHandler):
                         "data_status": idgen.data_status()})
             return
         if path == "/api/data/reset":
+            if not self._guard_write("data-reset"):
+                return
             if datasync is None:
                 self._json({"ok": False, "error": "联网更新模块不可用：%s" % _DATA_ERR}, 200)
                 return
@@ -357,8 +554,12 @@ def main():
             pass
         sys.stdout.write("listening on unix socket %s\n" % SOCKET_PATH)
     else:
-        srv = ThreadedTCP(("0.0.0.0", PORT), Handler)
-        sys.stdout.write("listening on 0.0.0.0:%d\n" % PORT)
+        srv = ThreadedTCP((HOST, PORT), Handler)
+        if HOST not in ("127.0.0.1", "localhost", "::1"):
+            sys.stdout.write("listening on %s:%d (tcp)，对局域网开放；"
+                             "写接口已启用内网来源限制与会话鉴权\n" % (HOST, PORT))
+        else:
+            sys.stdout.write("listening on %s:%d (tcp)\n" % (HOST, PORT))
     sys.stdout.flush()
     try:
         srv.serve_forever()

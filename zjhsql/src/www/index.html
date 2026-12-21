@@ -334,14 +334,47 @@ function apiPath(p){
   return base + "api/" + p;
 }
 function getJson(p){
-  return fetch(apiPath(p), {cache: "no-store"}).then(function(r){ return r.json(); });
+  return fetch(apiPath(p), {cache: "no-store", credentials: "same-origin"}).then(function(r){ return r.json(); });
 }
-function postJson(p, body){
+/* 写操作需要身份令牌：GET api/session 下发会话 Cookie 与令牌，二者同时提交 */
+var zjsToken = null, zjsTokenWait = null;
+function fetchToken(force){
+  if (!force && zjsToken) return Promise.resolve(zjsToken);
+  if (!force && zjsTokenWait) return zjsTokenWait;
+  zjsTokenWait = fetch(apiPath("session"), {cache: "no-store", credentials: "same-origin"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      zjsToken = (d && d.token) || null;
+      zjsTokenWait = null;
+      return zjsToken;
+    })
+    .catch(function(err){
+      zjsTokenWait = null;
+      zjsToken = null;
+      throw err;
+    });
+  return zjsTokenWait;
+}
+function sendPost(p, body, token){
   return fetch(apiPath(p), {
     method: "POST",
-    headers: {"Content-Type": "application/json"},
+    credentials: "same-origin",
+    headers: {"Content-Type": "application/json", "X-ZJS-Token": token || ""},
     body: JSON.stringify(body || {})
-  }).then(function(r){ return r.json(); });
+  });
+}
+function postJson(p, body){
+  return fetchToken(false).then(function(tk){
+    return sendPost(p, body, tk);
+  }).then(function(r){
+    if (r.status === 401 || r.status === 403) {
+      /* 会话过期或令牌失效：重新建立会话后重试一次 */
+      return fetchToken(true).then(function(tk){
+        return sendPost(p, body, tk);
+      }).then(function(r2){ return r2.json(); });
+    }
+    return r.json();
+  });
 }
 
 /* ---------------- 提示条 ---------------- */

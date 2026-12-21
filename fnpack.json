@@ -200,9 +200,21 @@
           "os_min_version": "0.0.1",
           "packages": {
             "all": {
-              "download_url": "zjhsql/zjhsql-1.2.0-all.fpk",
+              "download_url": "zjhsql/history/zjhsql-1.2.0-all.fpk",
               "sha256": "bc76be602d252c21f13339fd4c3ddcc79a066cbda0f1b88c30185c73879efabf",
               "size": 21114150
+            }
+          }
+        },
+        "1.2.2": {
+          "changelog": "响应应用中心审核驳回项并修复随之引入的访问中断，均为后端行为变更，界面与功能路径不变，1.2.0 可直接覆盖升级。① 新增会话身份与写接口鉴权：GET /api/session 下发 HttpOnly + SameSite=Lax 的 zjs_sid Cookie（30 分钟滑动过期）及与会话绑定的写令牌；/api/update、/api/update/sync、/api/data/reset 统一走 _guard_write()，依次校验来源同源、会话有效、X-ZJS-Token 与 Cookie 令牌双提交（hmac.compare_digest 比对）、写操作 2 秒最小间隔，失败返回 401/403/429 并写 audit 审计日志，合法请求写 allow 审计；前端 postJson() 先取令牌再提交并在 401/403 时重建会话重试一次。② 新增写接口内网来源白名单 _is_internal_ip()（标准库 ipaddress）：允许 IPv4 回环 127.0.0.0/8、私有网段 10/8、172.16/12、192.168/16、链路本地 169.254/16，以及 IPv6 回环 ::1、ULA fc00::/7、链路本地 fe80::/10，::ffff:x.x.x.x 先归一化为 IPv4 再判断，非内网来源的写操作 403。③ 撤销以回环绑定收紧端口的方案：HOST 默认恢复 0.0.0.0（保留 BIND_HOST 覆盖），修复 fnOS 桌面 iframe 与浏览器直连 http://<NAS_IP>:23180 报「拒绝连接」的问题，TCP 模式下页面重新对局域网开放，安全边界改由 ①② 承担，启动提示与文件头注释同步更新。④ manifest.version 与 _PKG_VERSION_FALLBACK 递增为 1.2.2；生成算法、校验位规则、接口字段、内置数据、界面与包内 vendor Pillow 均无变更。签名包结构与 1.2.0 相同（META-INF：developer.crt、signature.json（version 1、RSA-SHA256、certificate_sha256 与证书指纹 d7c214f2…08d9 一致）、checksums.json 逐文件 SHA256），包结构、签名与 checksums 逐文件校验通过，冒烟结果：/api/health、/api/meta 均返回 pkg_version 1.2.2，/api/session 下发令牌 200，/api/update 无 Origin 403、同源无令牌 401，deny write 均有审计日志；尚未做实机安装验证。",
+          "updated_at": "2026-12-21T10:08:41+08:00",
+          "os_min_version": "0.0.1",
+          "packages": {
+            "all": {
+              "download_url": "zjhsql/zjhsql-1.2.2-all.fpk",
+              "sha256": "75de220c0dbd9aadf99aae02a248c54fdfdd5f892f40e10d5ef5983015f05dd8",
+              "size": 21119637
             }
           }
         }
