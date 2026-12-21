@@ -17,7 +17,7 @@
 
 | 应用 | 应用标识 | 最新版本 | 架构 | 服务端口 | 源码 | 测试状态 | 详情 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 证件号生成器 | `zjhsql` | 1.2.2 | all（x86_64 / aarch64 全功能） | 23180 | [id-number-generator](https://github.com/w5456448820/id-number-generator) | 当前版本 1.2.2 全部通过：包结构与签名（开发者证书签名、`checksums.json` 逐文件校验）；架构（all，x86_64 / aarch64 双架构 vendor 解包与 ELF 依赖闭合）；运行校验（`/api/health`、`/api/meta` 返回 `pkg_version` 1.2.2，`/api/session` 下发令牌 200，`/api/update` 无 Origin 403、同源无令牌 401 且写审计日志）；功能（六类号码生成、证件照彩色 / 黑白、省市县三级联动、四类数据联网更新与恢复内置、检查更新、问题反馈）；实机验证（fnOS 实机 1.2.0 → 1.2.2 覆盖安装通过，系统签名校验正常，应用中心页面正常打开）。历史版本的测试记录随对应版本记录于「版本历史」（见`zjhsql/README.md`） | [应用说明、版本历史与校验](zjhsql/README.md) |
+| 证件号生成器 | `zjhsql` | 1.2.3 | all（x86_64 / aarch64 全功能） | 23180 | [id-number-generator](https://github.com/w5456448820/id-number-generator) | 当前版本 1.2.3 全部通过：包结构与签名（开发者证书签名、`checksums.json` 逐文件校验，`META-INF` 16 项 `RSA-SHA256`）；架构（all，x86_64 / aarch64 双架构 vendor 解包与 ELF 依赖闭合）；运行校验（`/api/health`、`/api/meta` 返回 `pkg_version` 1.2.3，`/api/session` 下发令牌 200，`/api/update` 无 Origin 403、同源无令牌 401、令牌双提交 200、2 秒内二次写 429 且写审计日志）；功能（六类号码生成、证件照彩色 / 黑白、省市县三级联动、四类数据联网更新与恢复内置、检查更新、问题反馈）；界面适配（桌面端 1440×900 / 1308×706 / 1280×800 / 1024×768 无异常，移动端 360×640、390×844、430×932、768×1024、320×568、844×390 横屏横向溢出 0 且触摸连点只发 1 次请求，819 / 820 断点切换正常）；实机验证（fnOS 实机覆盖安装 1.2.3 通过，签名校验正常，应用中心页面正常打开）。历史版本的测试记录随对应版本记录于「版本历史」（见`zjhsql/README.md`） | [应用说明、版本历史与校验](zjhsql/README.md) |
 
 - 应用源仓库（飞牛版本）：<https://github.com/w5456448820/FnDepot>。
 - 应用标识即 `appname`，需与安装包 `manifest` 中的 `appname` 完全一致（区分大小写）。
@@ -40,19 +40,20 @@
 ├── README.md                         # 源规范与应用列表（本文件）
 └── zjhsql/                           # 应用目录：证件号生成器
     ├── README.md                     # 应用详情：说明 / 版本历史 / 构建 / 校验
-    ├── zjhsql-1.2.2-all.fpk          # 当前版本（开发者证书签名包）
+    ├── zjhsql-1.2.3-all.fpk          # 当前版本（开发者证书签名包）
     ├── icon.png
-    ├── previews/
-    │   ├── preview_1_page.png            # 首页双栏卡片界面
-    │   ├── preview_2_dropdown.png        # 自定义下拉候选面板
-    │   ├── preview_3_generate.png        # 生成结果输出
-    │   ├── preview_4_biz.png             # 企业类三号（统一社会信用代码 / 注册号 / 组织机构代码）
-    │   ├── preview_5_phone_bank.png      # 手机号码与银行卡号
-    │   ├── preview_6_photo.png           # 居民身份证件照生成
-    │   ├── preview_7_update.png          # 数据来源与联网更新
-    │   ├── preview_8_about.png           # 关于弹窗
-    │   └── preview_9_checkupdate.png     # 检查更新弹窗
+    ├── previews/                     # 预览图：750 × 1624 px（手机竖屏），PNG，单张 < 5 MB
+    │   ├── preview_1_page.png            # 首页生成选项（750×1624）
+    │   ├── preview_2_dropdown.png        # 自定义下拉候选面板（750×1624）
+    │   ├── preview_3_generate.png        # 生成结果输出（750×1624）
+    │   ├── preview_4_biz.png             # 企业类三号（统一社会信用代码 / 注册号 / 组织机构代码）（750×1624）
+    │   ├── preview_5_phone_bank.png      # 手机号码与银行卡号（750×1624）
+    │   ├── preview_6_photo.png           # 居民身份证件照生成（750×1624）
+    │   ├── preview_7_update.png          # 数据来源与联网更新（750×1624）
+    │   ├── preview_8_about.png           # 关于弹窗（750×1624）
+    │   └── preview_9_checkupdate.png     # 检查更新弹窗（750×1624）
     ├── history/                      # 历史版本归档
+    │   ├── zjhsql-1.2.2-all.fpk
     │   ├── zjhsql-1.1.9-all.fpk
     │   ├── zjhsql-1.1.8-all.fpk
     │   ├── zjhsql-1.1.7-all.fpk

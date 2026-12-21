@@ -31,7 +31,7 @@ BUILD_DIR = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.dirname(BUILD_DIR)
 FIXED_MTIME = 1795159370
 EXCLUDE_DIRS = {"__pycache__", ".git"}
-EXCLUDE_FILES = {".gitignore", ".DS_Store", "app.tgz"}
+EXCLUDE_FILES = {".gitignore", ".DS_Store", "app.tgz", "_probe.html"}  # _probe.html：早期调试探测页，不随包发布
 
 
 def read_src_version():

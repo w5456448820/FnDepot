@@ -5,27 +5,28 @@
 | 项目 | 内容 |
 | --- | --- |
 | 应用标识 | `zjhsql` |
-| 最新版本 | 1.2.2 |
+| 最新版本 | 1.2.3 |
 | 架构 | all（x86_64 / aarch64 全功能） |
 | 服务端口 | 23180 |
 | 应用源仓库 | FnDepot：[https://github.com/w5456448820/FnDepot](https://github.com/w5456448820/FnDepot) |
 | 上游源码 | [id-number-generator](https://github.com/w5456448820/id-number-generator) |
-| 当前安装包 | `zjhsql-1.2.2-all.fpk`（历史版本在 `history/`） |
+| 当前安装包 | `zjhsql-1.2.3-all.fpk`（历史版本在 `history/`） |
 | 包签名 | 开发者证书签名（`META-INF/`：`developer.crt` / `signature.json` / `checksums.json`），1.1.7 起生效 |
 
 所有号码均为随机虚构，仅供软件开发测试、系统联调与数据脱敏演示使用。
 
 ## 测试状态
 
-当前最新版本 1.2.2：
+当前最新版本 1.2.3：
 
 | 项目 | 状态 |
 | --- | --- |
-| 包结构与签名 | 包结构、开发者证书签名与 `checksums.json` 逐文件校验通过 |
+| 包结构与签名 | 包结构、开发者证书签名与 `checksums.json` 逐文件校验通过（`META-INF` 16 项，`RSA-SHA256`） |
 | 架构 | all（x86_64 / aarch64）双架构 vendor 解包与 ELF 依赖闭合 |
-| 运行校验 | `/api/health`、`/api/meta` 返回 `pkg_version` 1.2.2；`/api/session` 下发令牌 200；`/api/update` 无 Origin 403、同源无令牌 401，deny write 写审计日志 |
+| 运行校验 | `/api/health`、`/api/meta` 返回 `pkg_version` 1.2.3；`/api/session` 下发令牌 200；`/api/update` 无 Origin 403、同源无令牌 401，deny write 写审计日志 |
 | 功能 | 六类号码生成、证件照（彩色 / 黑白）、省市县三级联动、四类数据联网更新与恢复内置、检查更新、问题反馈正常 |
-| 实机验证 | fnOS 实机 1.2.0 → 1.2.2 覆盖安装通过，系统签名校验正常，应用中心页面正常打开，数据更新与恢复入口可用 |
+| 界面适配 | 桌面端 1440×900 / 1308×706 / 1280×800 / 1024×768 无异常；移动端 360×640、390×844、430×932、768×1024、320×568、844×390 横屏横向溢出 0，真实触摸连点只发 1 次请求 |
+| 实机验证 | fnOS 实机覆盖安装 1.2.3 通过，签名校验正常，应用中心页面正常打开，功能无异常 |
 
 历史版本的测试记录不再逐版罗列，随对应版本记录于「版本历史」。
 
@@ -38,12 +39,14 @@
 - 1.1.8 起界面区分两个版本号：页头与「关于」显示 FPK 包版本（`manifest.version`，由服务端运行时读取并随 `/api/meta` 返回），「算法内核」保留上游算法版本 V3.2.5；「项目仓库」链接指向应用源仓库 FnDepot。
 - 1.2.0 起恢复 1.1.9 删除的联网数据更新与检查更新入口（页头 `#btnData`、页脚 `#lnkUpd` 及配套脚本自 1.1.8 提交 `a4752ab` 还原），检查更新改为比对应用源仓库的 FPK 包版本：`server/idgen.py` 的 `RELEASE_PAGE` / `RELEASE_API`（`https://api.github.com/repos/w5456448820/FnDepot/releases?per_page=30`）/ `RELEASE_TAG_RE`，`server/datasync.py` 的 `check_release()` 遍历 FnDepot Releases、跳过 draft 与非本应用 tag，取版本号最大的 Release，`/api/app/latest` 返回 `tag` / `version` / `current` / `kernel` / `pkg_version` / `is_newer` / `page` / `repo`；「检查更新」弹窗显示「当前版本 V1.2.0（算法内核 3.2.5）」并注明升级走应用中心 FPK 应用包，本页只比对包版本。按钮连点由 `srcDlgAlive()`、`btn.disabled` 守卫与 `_updChecking` 标志防重；「问题反馈」仍指 `https://github.com/w5456448820/FnDepot/issues/new`（1.1.9 的修复保留）。后端 `/api/update/status` 与数据更新接口沿用上游实现。
 - 1.2.1 起数据管理写接口加身份与来源校验：`GET /api/session` 下发 HttpOnly + SameSite=Lax 的 `zjs_sid` Cookie（30 分钟滑动过期）与会话绑定写令牌，`/api/update`、`/api/update/sync`、`/api/data/reset` 统一走 `_guard_write()`（同源 → 会话有效 → `X-ZJS-Token` 与 Cookie 令牌双提交 `hmac.compare_digest` → 写操作 2 秒最小间隔），失败写 `audit: deny write` 审计日志；前端 `postJson()` 先取令牌再携带 `X-ZJS-Token` 提交，401/403 时自动重建会话重试一次。1.2.1 曾把 TCP 绑定收紧为 `127.0.0.1`，导致 fnOS 桌面 iframe 与浏览器直连 `http://<NAS_IP>:23180` 拒连，1.2.2 将 `HOST` 默认恢复 `0.0.0.0`（保留 `BIND_HOST` 覆盖），改用 `_is_internal_ip()` 内网来源白名单（IPv4 回环与私有网段、链路本地，IPv6 回环 / ULA / 链路本地，`::ffff:x.x.x.x` 先归一化）承担安全边界，非内网写操作 403。
+- 1.2.3 起网页界面支持手机与窄屏：`www/index.html` 以 `MOBILE_MAX = 819` / `isMobileView()` 划分两种布局，视口 ≤ 819px 走单列流式（`@media (max-width:819px)`，560px 以下再收窄），取消 `#stage` 的 `transform` 缩放并按文档流排列；≥ 820px 仍为 1308×706 桌面舞台等比缩放，桌面坐标零变化。流式布局下 `buildFieldRows()` / `groupUnitPairs()` 重排字段行与单位配对，`placePopMobile()` 按输入框实际矩形定位候选面板（上下空间不足自动翻向），控件统一 42px 高、按钮最小宽 92px、滑块触摸区 32px。按钮连点改为统一冷却表 `inCool()` / `cool()` 加 `photoBusy()` 忙态，生成 / 证件照 / 数据更新 / 恢复 / 检查更新共用，触摸 tap 与 DOM 连点 5 次均只发 1 次请求。后端 `/api/data/reset` 在联网更新进行中直接拒绝，修复与后台更新的竞态；`build/build_fpk.py` 的 `EXCLUDE_FILES` 增加 `_probe.html`。
 
 ## 版本历史
 
 | 版本 | 发布日期 | 状态 | 变更摘要 |
 | --- | --- | --- | --- |
-| 1.2.2 | 2026-12-21 | 当前 | **修复 1.2.1 引入的访问中断并补足安全缺口**，1.2.0 可直接覆盖升级。① `server/server.py` 的 `HOST` 默认值恢复 `0.0.0.0`（`BIND_HOST` 覆盖能力保留），修复 fnOS 桌面 iframe 与浏览器直连 `http://<NAS_IP>:23180` 报「拒绝连接请求」；② 新增 `_INTERNAL_NETS_V4` / `_INTERNAL_NETS_V6` 与 `_is_internal_ip()`（标准库 `ipaddress`），允许 IPv4 回环与私网、链路本地，IPv6 回环 / ULA / 链路本地，`::ffff:x.x.x.x` 归一化后判断，`_guard_write()` 最前面加内网来源检查，非内网写操作 403 并写审计日志，1.2.1 的同源校验、会话 Cookie、令牌双提交与 2 秒频率限制全部保留；③ 启动提示改为 `listening on 0.0.0.0:23180 (tcp)，对局域网开放；写接口已启用内网来源限制与会话鉴权`；④ `manifest.version` 与 `_PKG_VERSION_FALLBACK` 递增为 1.2.2，算法、校验位规则、内置数据、界面与 `vendor` 无变更。本版签名包 size `21119637`、SHA256 `75de220c0dbd9aadf99aae02a248c54fdfdd5f892f40e10d5ef5983015f05dd8`，包结构、签名、`checksums.json` 逐文件校验与鉴权冒烟通过，已在 fnOS 实机 1.2.0 → 1.2.2 覆盖安装验证通过；1.2.0 安装包已归档至 `history/` |
+| 1.2.3 | 2026-12-21 | 当前 | **网页界面新增手机 / 窄屏适配**，并修复移动端连点与更新竞态，1.2.2 可直接覆盖升级。① `www/index.html` 新增 `MOBILE_MAX = 819` 与 `isMobileView()`：≤ 819px 走单列流式布局（`@media (max-width:819px)`，560px 以下再收窄），取消 `#stage` 的 `transform` 缩放，页面按文档流纵向排列，不再横向溢出；≥ 820px 保持原 1308×706 桌面舞台等比缩放，桌面绝对坐标零变化。② 流式布局下由 `buildFieldRows()` / `groupUnitPairs()` 重排字段行与单位配对，`placePopMobile()` 按输入框实际矩形定位候选面板（上下不足自动翻向），断点跨越由 `_lastMobile` 触发重建；控件统一 42px 高、按钮最小宽 92px、滑块触摸区 32px。③ 按钮守卫统一为冷却表 `inCool()` / `cool()` 与 `photoBusy()` 忙态，覆盖生成、证件照、数据更新、恢复内置数据与检查更新，真实触摸 tap 与 DOM 连点 5 次均只发 1 次请求。④ `/api/data/reset` 在联网更新进行中直接拒绝，返回「正在联网更新，请更新完成后再恢复内置数据」，修复与后台更新的竞态。⑤ `build/build_fpk.py` 的 `EXCLUDE_FILES` 增加 `_probe.html`；`manifest.version` 与 `_PKG_VERSION_FALLBACK` 递增为 1.2.3，算法、校验位规则、接口字段、内置数据与 `vendor` Pillow 无变更。⑥ 预览图重做为手机竖屏规格：9 张由 1920×1080 改为 750 × 1624 px（PNG，单张 63 KB – 104 KB，远低于 5 MB），取自 1.2.3 包内服务的 750×1624 移动视口实拍，`preview_urls` 路径不变。本版签名包 size `21122999`、SHA256 `1a513099a9f0b652b512a13c146d8f7aae46f7f1baffd8f3be22d3c40017db8a`，包结构、签名、`checksums.json` 逐文件校验与桌面 / 移动端全量回归、接口冒烟全部通过，fnOS 实机覆盖安装验证通过；1.2.2 安装包已归档至 `history/` |
+| [1.2.2](https://github.com/w5456448820/FnDepot/releases/tag/v1.2.2) | 2026-12-21 | 历史归档 | **修复 1.2.1 引入的访问中断并补足安全缺口**，1.2.0 可直接覆盖升级。① `server/server.py` 的 `HOST` 默认值恢复 `0.0.0.0`（`BIND_HOST` 覆盖能力保留），修复 fnOS 桌面 iframe 与浏览器直连 `http://<NAS_IP>:23180` 报「拒绝连接请求」；② 新增 `_INTERNAL_NETS_V4` / `_INTERNAL_NETS_V6` 与 `_is_internal_ip()`（标准库 `ipaddress`），允许 IPv4 回环与私网、链路本地，IPv6 回环 / ULA / 链路本地，`::ffff:x.x.x.x` 归一化后判断，`_guard_write()` 最前面加内网来源检查，非内网写操作 403 并写审计日志，1.2.1 的同源校验、会话 Cookie、令牌双提交与 2 秒频率限制全部保留；③ 启动提示改为 `listening on 0.0.0.0:23180 (tcp)，对局域网开放；写接口已启用内网来源限制与会话鉴权`；④ `manifest.version` 与 `_PKG_VERSION_FALLBACK` 递增为 1.2.2，算法、校验位规则、内置数据、界面与 `vendor` 无变更。本版签名包 size `21119637`、SHA256 `75de220c0dbd9aadf99aae02a248c54fdfdd5f892f40e10d5ef5983015f05dd8`，包结构、签名、`checksums.json` 逐文件校验与鉴权冒烟通过，已在 fnOS 实机 1.2.0 → 1.2.2 覆盖安装验证通过；1.2.0 安装包已归档至 `history/` |
 | 1.2.1 | 2026-12-21 | 未发布 | 响应应用中心审核驳回（数据管理接口未校验用户身份、端口对全部 IPv4 接口开放）：新增会话身份、同源校验、`X-ZJS-Token` 与 Cookie 令牌双提交、写操作 2 秒频率限制与审计日志，前端 `postJson()` 自动携带令牌并 401/403 重试；TCP 绑定由 `0.0.0.0` 收紧为 `127.0.0.1`。回环绑定导致 fnOS 页面与浏览器直连拒连，本版未发布，由 1.2.2 替代 |
 | 1.2.0 | 2026-12-19 | 历史归档 | 撤销 1.1.9 的界面删减，恢复 1.1.8 界面结构，并把「检查更新」改为比对应用源仓库的 FPK 包版本；算法、校验位规则、接口字段、内置数据与 `vendor` Pillow 304 个文件无变更，1.1.9 可覆盖升级。① 页头「数据更新」按钮（`#btnData`）、页脚「检查更新」链接（`#lnkUpd`）及 `renderSources` / `srcFootActions` / `syncData` / `resetData` / `reloadMeta` / `openSrcDlg` / `plainNotes` / `checkUpdate` 整段脚本与事件绑定，自 1.1.8 提交 `a4752ab` 还原，`www/index.html` 由 49134 字节回升至 58326 字节。② 检查更新改指 FnDepot Releases：`server/idgen.py` 新增 `RELEASE_PAGE`、`RELEASE_API`、`RELEASE_TAG_RE`（识别 `v1.1.9` / `1.1.9` / `zjhsql-v1.1.9`，跳过其它应用 tag），`server/datasync.py` 的 `check_release()` 遍历 Releases 取版本号最大者，`/api/app/latest` 返回 `tag` / `version` / `current` / `kernel` / `pkg_version` / `is_newer` / `page` / `repo`，弹窗按包版本展示并注明升级走应用中心。③ 按钮连点修复：新增 `srcDlgAlive()` 守卫，`syncData()` / `resetData()` 加 `btn.disabled` 入口守卫并在请求后恢复按钮与文案，`checkUpdate()` 加 `_updChecking` 标志，连点只提示不重复请求。④ `manifest.version` 与 `_PKG_VERSION_FALLBACK` 同步为 1.2.0。本版签名包 size `21114150`、SHA256 `bc76be602d252c21f13339fd4c3ddcc79a066cbda0f1b88c30185c73879efabf`，包结构、签名、`checksums.json` 与 `/api/meta`、`/api/app/latest` 运行校验通过，未做实机安装；1.1.9 安装包已归档至 `history/` |
 | [1.1.9](https://github.com/w5456448820/FnDepot/releases/tag/v1.1.9) | 2026-12-18 | 历史归档 | 界面移除联网数据更新与检查更新入口（用户截图反馈要求），问题反馈改指应用源仓库；算法、校验位规则、接口字段、内置数据与 `vendor` Pillow 304 个文件无变更，1.1.8 可覆盖升级。① 删除页头「数据更新」按钮（`#btnData`）与页脚「检查更新」链接（`#lnkUpd`），连同 `renderSources` / `srcFootActions` / `syncData` / `resetData` / `reloadMeta` / `openSrcDlg` / `plainNotes` / `checkUpdate` 整段脚本与两个事件绑定，`www/index.html` 由 54489 字节降至 49134 字节；后端 `/api/app/latest`、`/api/update/status` 与 `server/datasync.py` 未删除（接口仍可直连，遗留待清理）。② 问题反馈改指 `https://github.com/w5456448820/FnDepot/issues/new`：`server/idgen.py` 新增 `FEEDBACK_URL = REPO_URL + "/issues/new"` 并由 `meta_payload()` 随 `/api/meta` 返回，前端 `FEEDBACK_URL` 默认值与 `boot()` 同步（优先 `META.feedback_url`，缺失时由 `META.repo_url` 派生），修复此前复制到的是上游仓库 issues 的问题。③ `manifest.version` 与兜底 `_PKG_VERSION_FALLBACK` 同步递增为 1.1.9。本版包结构、签名与 `checksums.json` 逐文件校验、`/api/meta` 运行校验通过，未做实机安装；1.1.8 安装包已归档至 `history/` |
@@ -77,7 +80,8 @@
 
 | 文件 | 版本 | 架构 | 大小（Bytes） | SHA256 |
 | --- | --- | --- | --- | --- |
-| `zjhsql-1.2.2-all.fpk` | 1.2.2 | all | 21119637 | `75de220c0dbd9aadf99aae02a248c54fdfdd5f892f40e10d5ef5983015f05dd8` |
+| `zjhsql-1.2.3-all.fpk` | 1.2.3 | all | 21122999 | `1a513099a9f0b652b512a13c146d8f7aae46f7f1baffd8f3be22d3c40017db8a` |
+| `history/zjhsql-1.2.2-all.fpk` | 1.2.2 | all | 21119637 | `75de220c0dbd9aadf99aae02a248c54fdfdd5f892f40e10d5ef5983015f05dd8` |
 | `history/zjhsql-1.2.0-all.fpk` | 1.2.0 | all | 21114150 | `bc76be602d252c21f13339fd4c3ddcc79a066cbda0f1b88c30185c73879efabf` |
 | `history/zjhsql-1.1.9-all.fpk` | 1.1.9 | all | 21111912 | `51df1b0b6bc708d915909df4a5e03a42c3daaa0a9834d32d4736ab6fe4fc7dae` |
 | `history/zjhsql-1.1.8-all.fpk` | 1.1.8 | all | 21112852 | `3b7d003d0afcd6fb7e8f2145e778cf26908f458ad912ac01986e01703ed88476` |

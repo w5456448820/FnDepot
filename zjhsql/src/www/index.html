@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>证件号生成器</title>
+<link rel="icon" type="image/png" href="icon-256.png">
 <style>
   html,body{margin:0;padding:0;width:100%;height:100%;background:#EEF2F8;
     overflow:hidden;position:fixed;left:0;top:0;
@@ -139,6 +140,168 @@
     opacity:0;pointer-events:none;transition:opacity .18s;z-index:90;white-space:nowrap}
   #toast.on{opacity:1}
   #toast.bad{background:rgba(165,44,32,.94)}
+  /* ---------- 下拉「组合框 + 单位」成对容器 ----------
+     桌面端 display:contents：不生成盒子，内部 .combo / .unit 仍按绝对定位贴到卡片上，
+     与改造前完全一致；窄屏下才变为可换行的成对单元。 */
+  .cupair{display:contents}
+  .frow{display:contents}
+
+  /* ================= 移动端 / 窄屏（< 820px）：单列流式布局 ================= */
+  @media (max-width:819px){
+    html,body{position:static!important;width:auto!important;height:auto!important;
+      min-height:100%;overflow-x:hidden!important;overflow-y:auto!important}
+    #wrap{position:static!important;width:auto!important;height:auto!important;
+      overflow:visible!important;contain:none!important}
+    #stage{position:static!important;width:auto!important;height:auto!important;
+      transform:none!important;overflow:visible!important;
+      padding:0 0 12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+
+    /* ---------- 顶栏 ---------- */
+    #hdr{position:relative!important;left:auto!important;top:auto!important;
+      width:auto!important;height:auto!important;display:flex;flex-wrap:wrap;
+      align-items:baseline;gap:6px 10px;padding:14px 14px 12px}
+    #hdrTitle{position:static!important;left:auto!important;top:auto!important;
+      font-size:18px;line-height:1.25;flex:0 0 auto}
+    #hdrVer{position:static!important;left:auto!important;top:auto!important;
+      font-size:12px;line-height:1.25;flex:0 0 auto}
+    #hdrSub{position:static!important;left:auto!important;top:auto!important;
+      order:3;flex:1 1 100%;margin-top:2px;font-size:12px;line-height:1.45;
+      white-space:normal}
+    .hbtn{position:static!important;left:auto!important;top:auto!important;
+      order:4;width:auto!important;height:40px!important;flex:1 1 88px;min-width:0;
+      padding:0 12px!important;border-radius:4px;font-size:14px}
+
+    /* ---------- 卡片：单列流式 ---------- */
+    .card{position:relative!important;left:auto!important;top:auto!important;
+      width:auto!important;height:auto!important;box-sizing:border-box!important;
+      margin:10px 12px 0;padding:12px 12px 14px;display:flex;flex-wrap:wrap;
+      align-items:center;gap:10px 8px}
+    .ctitle{position:static!important;left:auto!important;top:auto!important;
+      flex:1 1 100%;padding-left:2px;font-size:15px;line-height:1.35;white-space:normal}
+    .cnote{display:block;margin:3px 0 0;font-size:12px;line-height:1.45;white-space:normal}
+    .hr{position:static!important;left:auto!important;top:auto!important;
+      width:auto!important;flex:1 1 100%;margin:2px 0}
+
+    /* ---------- 字段名 ---------- */
+    .lbl{position:static!important;left:auto!important;top:auto!important;
+      transform:none!important;width:auto!important;min-width:4.2em;flex:0 0 auto;
+      justify-content:flex-start;gap:0;font-size:13px;line-height:1.35;white-space:normal}
+    .lbl.s8{font-size:13px}
+    .unit{position:static!important;left:auto!important;top:auto!important;
+      transform:none!important;flex:0 0 auto;font-size:12px;line-height:1.2;white-space:nowrap}
+
+    /* ---------- field rows: label + controls share one tidy line ---------- */
+    .frow{display:flex!important;flex-wrap:wrap;align-items:center;gap:8px;
+      width:100%!important;margin:0 0 10px;box-sizing:border-box}
+    .frow>.lbl{flex:0 0 auto;min-width:4.2em;width:auto!important;margin:0}
+    .frow>.inp,.frow>.out{flex:1 1 120px;width:auto!important;min-width:0}
+    .frow>.combo{flex:1 1 90px;min-width:0}
+    .frow>.btn{flex:0 0 auto;width:auto!important}
+    .frow>.cupair{flex:1 1 0;min-width:0}
+    .frow>.chk{flex:0 0 auto;width:auto!important}
+    .frow>.rng,.frow>.tolnum{flex:1 1 100%;width:auto!important}
+
+    /* ---------- 输入 / 输出 / 下拉 / 按钮 ---------- */
+    .inp,.out{position:static!important;left:auto!important;top:auto!important;
+      width:auto!important;height:42px!important;flex:1 1 120px;min-width:0;
+      padding:0 10px;font-size:15px;border-radius:4px}
+    .combo{position:relative!important;left:auto!important;top:auto!important;
+      width:auto!important;height:42px!important;flex:1 1 120px;min-width:0}
+    .cupair{display:flex;align-items:center;gap:4px;flex:1 1 96px;min-width:0}
+    .cupair>.combo{flex:1 1 auto}
+    .combo .cinput{font-size:15px;padding:0 18px 0 8px}
+    .combo::after{right:7px;border-left-width:5px;border-right-width:5px;border-top-width:6px}
+    .btn{position:static!important;left:auto!important;top:auto!important;
+      width:auto!important;height:42px!important;min-width:92px;flex:0 0 auto;
+      padding:0 14px!important;font-size:14px;border-radius:4px}
+    .btn.s8{font-size:14px}
+    .chk{position:static!important;left:auto!important;right:auto!important;top:auto!important;
+      padding:6px 0;gap:6px;font-size:13px;line-height:1.3}
+    .chk .bx{width:20px;height:20px}
+    .chk.on .bx::after{left:5px;top:-1px;width:7px;height:13px}
+    /* 容差滑块：触摸区加高到 32px（轨道视觉仍 6px），拇指加大便于拖拽 */
+    .rng{position:static!important;left:auto!important;top:auto!important;
+      width:auto!important;flex:1 1 100%;height:32px;margin:6px 0;background:transparent;
+      display:flex;align-items:center}
+    .rng::-webkit-slider-runnable-track{height:6px;background:#D8E0EC;border-radius:3px}
+    .rng::-webkit-slider-thumb{width:24px;height:24px;margin-top:-9px;border-radius:3px}
+    .rng::-moz-range-track{height:6px;background:#D8E0EC;border-radius:3px}
+    .rng::-moz-range-thumb{width:24px;height:24px;border-radius:3px}
+    .tolnum{position:static!important;left:auto!important;top:auto!important;
+      transform:none!important;width:auto!important;text-align:left;font-size:12px;line-height:1.4}
+
+    /* ---------- 底部 ---------- */
+    .link{position:static!important;left:auto!important;right:auto!important;top:auto!important;
+      transform:none!important;display:block;padding:8px 14px;text-align:center;
+      font-size:13px;line-height:1.5;white-space:normal;word-break:break-all}
+    #tip{position:static!important;left:auto!important;top:auto!important;
+      width:auto!important;height:auto!important;overflow:visible;padding:8px 14px 4px;
+      font-size:12px;line-height:1.6;white-space:normal;text-align:center}
+    #tipRun{display:inline;white-space:normal;transform:none!important}
+
+    /* ---------- 弹层：可视区内自适应 ---------- */
+    .mask{position:fixed!important;left:0!important;top:0!important;right:0!important;
+      bottom:0!important;width:auto!important;height:auto!important;z-index:900;
+      overflow:auto;-webkit-overflow-scrolling:touch}
+    .mask.on{display:flex!important;align-items:center;justify-content:center;
+      padding:12px;box-sizing:border-box}
+    .dlg{position:relative!important;left:auto!important;top:auto!important;right:auto!important;
+      width:auto!important;max-width:100%;min-width:0!important;min-height:0!important;
+      max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;
+      margin:0 auto;flex:0 1 auto;display:flex!important;flex-direction:column;
+      box-sizing:border-box;overflow:hidden}
+    .dlg h3{font-size:16px;line-height:1.35;flex:0 0 auto}
+    .dlg .body{font-size:13px;line-height:1.7;padding-bottom:0!important;
+      flex:1 1 auto;min-height:0;max-height:none!important;
+      overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .dlg .foot{position:static!important;left:auto!important;right:auto!important;
+      bottom:auto!important;margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;
+      justify-content:flex-end;text-align:right}
+    .dlg .foot button{flex:1 1 auto;min-width:0!important;height:40px!important;
+      margin-left:0!important;padding:0 14px;font-size:14px;border-radius:4px}
+    .dlg.dlg-src{padding:14px 14px 16px}
+    .dlg.dlg-src h3{font-size:16px;margin-bottom:10px}
+    .dsrc-p,.dsrc-l{font-size:13px;line-height:1.75}
+    .dsrc{table-layout:auto;width:100%}
+    .dsrc col{width:auto!important}
+    .dsrc th,.dsrc td{padding:8px 6px;font-size:13px;line-height:1.55}
+    .dt th,.dt td{padding:6px 6px;font-size:12px}
+    #maskPhoto .dlg{height:auto!important}
+    #phBox{height:auto!important;overflow:visible!important;gap:10px}
+    #phBox img{height:auto!important;max-height:170px;max-width:100%}
+    #phInfo{position:static!important;left:auto!important;right:auto!important;
+      bottom:auto!important;margin-top:8px;font-size:12px;line-height:1.6}
+
+    /* ---------- 自定义下拉候选面板：固定定位贴住输入框，不出可视区 ---------- */
+    #pop{position:fixed!important;z-index:2000}
+    #pop .pi{height:38px;line-height:38px;font-size:15px;padding:0 12px}
+    #pop .pnone{font-size:13px}
+
+    /* ---------- 顶部提示条 ---------- */
+    #toast{position:fixed!important;left:12px!important;right:12px!important;bottom:16px!important;
+      transform:none!important;max-width:none!important;z-index:2100;
+      padding:10px 14px;border-radius:6px;font-size:13px;line-height:1.5;
+      white-space:normal;text-align:center}
+  }
+
+  /* ===== narrow screen (<=560px): source table -> stacked card rows ===== */
+  @media (max-width:560px){
+    .dsrc,.dsrc tbody{display:block!important;width:auto!important}
+    .dsrc colgroup,.dsrc thead{display:none!important}
+    .dsrc tr{display:block;border:1px solid #D8E0EC;border-radius:6px;
+      margin:10px 0 0;padding:6px 10px;background:#FAFCFF}
+    .dsrc th,.dsrc td{display:flex;align-items:flex-start;gap:8px;border:0!important;
+      padding:4px 0!important;font-size:13px;line-height:1.6;text-align:left;
+      word-break:break-word;overflow-wrap:anywhere}
+    .dsrc td::before{flex:0 0 5.8em;color:#6B7C90;font-size:12px;line-height:1.75}
+    .dsrc td:nth-child(1)::before{content:"\6570\636E\7C7B\522B"}
+    .dsrc td:nth-child(2)::before{content:"\6765\6E90\540D\79F0"}
+    .dsrc td:nth-child(3)::before{content:"\6765\6E90\94FE\63A5"}
+    .dsrc td:nth-child(4)::before{content:"\6765\6E90\6027\8D28"}
+    .dsrc td:nth-child(5)::before{content:"\8BB0\5F55\6570"}
+    .dsrc td:nth-child(6)::before{content:"\751F\6548\7248\672C\65E5\671F"}
+    .dlg.dlg-src .body{padding-bottom:0!important}
+  }
 </style>
 </head>
 <body>
@@ -488,6 +651,15 @@ function showPop(inp, filtering){
     }).join("");
   }
   var combo = inp.parentNode;
+  if (isMobileView()) {
+    /* 窄屏：舞台不再缩放，直接用视口坐标定位，避免受页面纵向滚动影响 */
+    placePopMobile(box, combo);
+    box.classList.add("on");
+    box.scrollTop = 0;
+    var selm = box.querySelector(".pi.sel");
+    if (selm && selm.scrollIntoView) selm.scrollIntoView({block: "nearest"});
+    return;
+  }
   /* 面板挂在 #stage 下，而输入框的 offsetParent 是所在的 .card，
      直接取 offsetLeft/offsetTop 会把卡片自身的偏移当成 0，导致面板错位；
      改用相对 #stage 的 rect 换算，并按当前缩放比还原到舞台坐标系 */
@@ -508,7 +680,7 @@ function showPop(inp, filtering){
   var topBelow = Math.round((cr.bottom - sr.top) / sc) + 1;
   var topAbove = Math.round((cr.top - sr.top) / sc) - 1;
   /* 候选面板只能在所属卡片范围内展开：越界展开会遮住其它模块，观感上就是"错位" */
-  var cardEl = combo.parentNode, limTop = 0, limBottom = stageH;
+  var cardEl = (combo.closest ? combo.closest(".card") : combo.parentNode), limTop = 0, limBottom = stageH;
   if (cardEl && cardEl.classList && cardEl.classList.contains("card")) {
     var kr = cardEl.getBoundingClientRect();
     limTop = Math.max(0, Math.round((kr.top - sr.top) / sc));
@@ -684,11 +856,18 @@ function genOne(type, extra, outEl){
     return txt;
   });
 }
+/* 按钮冷却：本地请求回得很快时，disabled 窗口极短，触摸连点仍可能重复下发，
+   因此在请求前后各保留一段冷却期，保证连续快速点击只生效一次 */
+var _btnCool = {};
+function inCool(k){ return Date.now() < (_btnCool[k] || 0); }
+function cool(k, ms){ _btnCool[k] = Date.now() + (ms || 400); }
 function withBtn(btn, fn){
-  if (btn) btn.disabled = true;
+  var k = btn ? (btn.id || "btn") : "";
+  if (btn && (btn.disabled || inCool(k))) return Promise.resolve();
+  if (btn) { btn.disabled = true; cool(k, 400); }
   return fn().catch(function(e){
     toast((e && e.message) || "生成失败", true);
-  }).then(function(){ if (btn) btn.disabled = false; });
+  }).then(function(){ if (btn) { btn.disabled = false; cool(k, 400); } });
 }
 
 /* ---------------- 证件照 ---------------- */
@@ -712,12 +891,26 @@ function photoBody(useDefault){
     avatar: (useDefault || !AVATAR) ? "" : AVATAR
   };
 }
+var PHOTO_BTNS = [["#btnPhoto", "生成图片"], ["#btnPhotoDef", "默认头像直接生成"]];
+function photoBusy(on){
+  for (var i = 0; i < PHOTO_BTNS.length; i++) {
+    var b = $(PHOTO_BTNS[i][0]);
+    if (!b) continue;
+    b.disabled = on;
+    b.textContent = on ? "生成中…" : PHOTO_BTNS[i][1];
+  }
+}
 function makePhoto(useDefault){
+  var btn = $("#btnPhoto");
+  /* 连点保护：生成中或冷却期内不重复下发 */
+  if (btn && (btn.disabled || inCool("photo"))) return;
+  photoBusy(true); cool("photo", 700);
+  function done(){ photoBusy(false); cool("photo", 700); }
   var body = photoBody(useDefault);
   var idn = body.idn.replace(/[^0-9Xx]/g, "").toUpperCase();
   if (idn) { $("#outId").value = idn; body.idn = idn; }
-  if (!body.idn) { toast("请先填写或生成身份证号码", true); return; }
-  if (!body.name) { toast("请填写姓名", true); return; }
+  if (!body.idn) { toast("请先填写或生成身份证号码", true); done(); return; }
+  if (!body.name) { toast("请填写姓名", true); done(); return; }
   var box = $("#phBox");
   box.innerHTML = "";
   $("#phInfo").textContent = "生成中…";
@@ -727,7 +920,7 @@ function makePhoto(useDefault){
     renderPhotos(j.images || [], j.info || {}, body.name);
   }).catch(function(e){
     $("#phInfo").textContent = "生成失败：" + ((e && e.message) || "网络异常");
-  });
+  }).then(done);
 }
 function b64Blob(b64, mime){
   var bin = atob(b64), len = bin.length, buf = new Uint8Array(len);
@@ -795,9 +988,18 @@ var TIER_CLASS = {official: "dsc-t1", official_aux: "dsc-t2",
                   aux_fill: "dsc-t3", aux: "dsc-t4"};
 function shortLink(u){ return String(u || "").replace(/^https?:\/\//, "").replace(/\/+$/, ""); }
 function reloadMeta(){
-  return Promise.all([getJson("districts"), getJson("meta")]).then(function(res){
-    DISTRICTS = (res[0] && res[0].provinces) || [];
-    META = res[1] || META;
+  function pull(){
+    return Promise.all([getJson("districts"), getJson("meta")]).then(function(res){
+      return {d: (res[0] && res[0].provinces) || [], m: res[1] || META};
+    });
+  }
+  return pull().then(function(r){
+    /* 兜底：数据文件刚被替换/回落时，极短时间内可能读到空表，稍后重试一次 */
+    if (r.d.length) return r;
+    return new Promise(function(ok){ setTimeout(ok, 400); }).then(pull);
+  }).then(function(r){
+    DISTRICTS = r.d || [];
+    META = r.m || META;
     applyMeta();
   });
 }
@@ -806,28 +1008,29 @@ function srcDlgAlive(){
   return !!(d && d.classList.contains("dlg-src") && $("#mask").classList.contains("on"));
 }
 function syncData(btn){
-  if (btn.disabled) return;                 /* 连点保护：请求未回前不重复下发 */
-  btn.disabled = true; btn.textContent = "更新中…";
+  /* 连点保护：请求未回前、以及冷却期内不重复下发 */
+  if (btn.disabled || inCool("src-sync")) return;
+  btn.disabled = true; btn.textContent = "更新中…"; cool("src-sync", 1200);
   postJson("update/sync", {}).then(function(r){
     if (!r || !r.ok) throw new Error((r && r.error) || "更新失败");
     toast("数据更新完成，已重新载入");
     return reloadMeta();
   }).catch(function(e){ toast((e && e.message) || "更新失败", true); })
     .then(function(){
-      btn.disabled = false; btn.textContent = "立即联网更新";
+      btn.disabled = false; btn.textContent = "立即联网更新"; cool("src-sync", 1200);
       if (srcDlgAlive()) renderSources();   /* 弹层已关闭时不再改写正文 */
     });
 }
 function resetData(btn){
-  if (btn.disabled) return;
-  btn.disabled = true; btn.textContent = "恢复中…";
+  if (btn.disabled || inCool("src-reset")) return;
+  btn.disabled = true; btn.textContent = "恢复中…"; cool("src-reset", 1200);
   postJson("data/reset", {}).then(function(r){
     if (!r || !r.ok) throw new Error((r && r.error) || "恢复失败");
     toast("已恢复内置数据");
     return reloadMeta();
   }).catch(function(e){ toast((e && e.message) || "恢复失败", true); })
     .then(function(){
-      btn.disabled = false; btn.textContent = "恢复内置数据";
+      btn.disabled = false; btn.textContent = "恢复内置数据"; cool("src-reset", 1200);
       if (srcDlgAlive()) renderSources();
     });
 }
@@ -883,8 +1086,8 @@ function openSrcDlg(){
 /* ---------------- 检查更新 ---------------- */
 var _updChecking = false;
 function checkUpdate(){
-  if (_updChecking) { toast("正在检查更新…"); return; }   /* 连点保护：不重复请求 */
-  _updChecking = true;
+  if (_updChecking || inCool("upd")) { toast("正在检查更新…"); return; }   /* 连点保护：不重复请求 */
+  _updChecking = true; cool("upd", 1000);
   toast("正在检查更新…");
   getJson("app/latest").then(function(j){
     if (!j || !j.ok) throw new Error((j && j.error) || "检查失败");
@@ -1006,13 +1209,52 @@ function setTip(text){
   });
 }
 
-/* ---------------- 自适应缩放 ---------------- */
+/* ---------------- 自适应缩放 / 窄屏单列模式 ---------------- */
+var MOBILE_MAX = 819;                 /* < 820px 走移动端单列流式布局，>= 820px 保留舞台等比缩放 */
+var _lastMobile = null;
+function isMobileView(){ return window.innerWidth <= MOBILE_MAX; }
+/* 窄屏：舞台取消固定尺寸与缩放，由 CSS 单列流式排版接管 */
 function fit(){
   var stage = $("#stage");
+  var mob = isMobileView();
+  if (mob !== _lastMobile) {
+    _lastMobile = mob;
+    hidePop();                        /* 模式切换时关闭按旧坐标系定位的候选面板 */
+  }
+  if (mob) { stage.style.transform = ""; return; }
   var w = window.innerWidth, h = window.innerHeight;
   var s = Math.min(1, w / 1308, h / 706);
   stage.style.transform = "translate(" + Math.round((w - 1308 * s) / 2) + "px," +
     Math.round((h - 706 * s) / 2) + "px) scale(" + s + ")";
+}
+/* 窄屏候选面板定位：改用视口 fixed 坐标，保证始终落在可视区内 */
+function placePopMobile(box, combo){
+  var cr = combo.getBoundingClientRect();
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var w = Math.max(Math.round(cr.width) || combo.offsetWidth || 140, 140);
+  var left = Math.round(cr.left);
+  if (left + w > vw - 8) left = vw - 8 - w;
+  if (left < 8) left = 8;
+  var nat = Math.min(box.scrollHeight || 246, 246);
+  var belowTop = Math.round(cr.bottom) + 2;
+  var aboveBottom = Math.round(cr.top) - 2;
+  var spBelow = vh - belowTop - 8;
+  var spAbove = aboveBottom - 8;
+  var h, top;
+  if (spBelow >= Math.min(nat, 120) || spBelow >= spAbove) {
+    h = Math.min(nat, Math.max(72, spBelow));
+    top = belowTop;
+  } else {
+    h = Math.min(nat, Math.max(72, spAbove));
+    top = aboveBottom - h;
+  }
+  if (h > vh - 16) h = vh - 16;
+  if (top < 8) top = 8;
+  if (top + h > vh - 8) top = Math.max(8, vh - 8 - h);
+  box.style.width = w + "px";
+  box.style.left = left + "px";
+  box.style.height = Math.round(h) + "px";
+  box.style.top = Math.round(top) + "px";
 }
 
 /* ---------------- 事件 ---------------- */
@@ -1175,9 +1417,46 @@ function initAreas(){
   fillList("#dlBizDist", [RANDOM_TEXT]);
   fillList("#dlPhCity", [RANDOM_TEXT]);
 }
+/* 把「下拉框 + 其后紧跟的单位（省/市/区/年/月/日）」包进成对容器：
+   桌面端 display:contents 不产生任何布局影响；窄屏下成对换行，单位不会与下拉框分离 */
+function groupUnitPairs(){
+  $all(".card .unit").forEach(function(u){
+    var c = u.previousElementSibling;
+    if (!c || !c.classList || !c.classList.contains("combo")) return;
+    if (c.parentNode && c.parentNode.classList.contains("cupair")) return;
+    var box = document.createElement("span");
+    box.className = "cupair";
+    c.parentNode.insertBefore(box, c);
+    box.appendChild(c);
+    box.appendChild(u);
+  });
+}
+/* Wrap each label + its following controls into a .frow row box.
+   Desktop keeps .frow{display:contents} so absolute positioning is untouched;
+   narrow screens use flex rows so every field stays on one tidy line. */
+function buildFieldRows(){
+  $all("#stage .card").forEach(function(card){
+    var kids = [].slice.call(card.children), cur = null;
+    for (var i = 0; i < kids.length; i++){
+      var el = kids[i], cl = el.classList || { contains: function(){ return false; } };
+      if (cl.contains("lbl")){
+        cur = document.createElement("div");
+        cur.className = "frow";
+        card.insertBefore(cur, el);
+        cur.appendChild(el);
+      } else if (cur && !cl.contains("ctitle") && !cl.contains("hr")){
+        cur.appendChild(el);
+      } else if (cl.contains("ctitle") || cl.contains("hr")){
+        cur = null;
+      }
+    }
+  });
+}
 function boot(){
   spreadLabels();
   fillDate();
+  buildFieldRows();
+  groupUnitPairs();
   initEvents();
   fit();
   Promise.all([getJson("districts"), getJson("meta")]).then(function(res){

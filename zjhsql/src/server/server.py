@@ -451,6 +451,10 @@ class Handler(BaseHTTPRequestHandler):
             if datasync is None:
                 self._json({"ok": False, "error": "联网更新模块不可用：%s" % _DATA_ERR}, 200)
                 return
+            if datasync.status().get("running"):
+                self._json({"ok": False,
+                            "error": "正在联网更新，请更新完成后再恢复内置数据"}, 200)
+                return
             removed = datasync.reset_data()
             self._json({"ok": True, "removed": removed,
                         "data_status": idgen.data_status()})

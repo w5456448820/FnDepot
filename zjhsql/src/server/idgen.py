@@ -164,7 +164,7 @@ def nation_short(full):
 #   桌面版用于刷新四份数据和自更新检查，Web 版沿用同一套数据源与镜像顺序。
 # =============================================================================
 
-_PKG_VERSION_FALLBACK = "1.2.2"   # 兜底值：找不到 manifest 时使用，打包升级时同步修改
+_PKG_VERSION_FALLBACK = "1.2.3"   # 兜底值：找不到 manifest 时使用，打包升级时同步修改
 
 
 def _detect_pkg_version():
