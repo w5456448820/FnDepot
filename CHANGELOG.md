@@ -2,6 +2,43 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 SemVer。
 
+## [1.2.5] - 2026-12-23
+
+### 安全修复
+
+- 数据更新与数据恢复绑定真实登录身份：写操作不再仅凭「来源 + 会话令牌 + 频率」判定，`_guard_write()` 先取当前请求的真实身份 `_trim_identity()`，无可信登录身份时立即 `401` 拒绝（提示「数据更新与恢复仅限飞牛管理员账号，请以飞牛管理员账号登录后从桌面打开本应用」），随后才依次校验来源、同源（CSRF）、会话有效性、`X-ZJS-Token` 双提交、身份角色与写频率；身份为飞牛普通账号时返回 `403`（权限不足）。所有放行与拒绝均写 `audit: allow/deny write ...` 审计日志，日志内含身份、uid 与判定原因。
+- 唯一可信身份来源为飞牛统一登录态：仅当连接来自飞牛统一网关的 Unix 域套接字（`socket.AF_UNIX`）时采信 `X-Trim-Userid` / `X-Trim-Username` / `X-Trim-Isadmin`，权限由飞牛账号角色决定；TCP 直连即使伪造上述请求头也视为未登录（`401`），无 `AF_UNIX` 的平台自动按直连处理。
+- 未登录访问不再获得会话与写令牌：`/api/session` 仅对已通过飞牛登录态校验（或显式启用的本机管理员登录）的请求建立或续期会话、下发 HttpOnly `zjs_sid` Cookie 与写令牌；匿名访问返回 `token=""`、`ttl=0`、`auth.signed_in=false`、`auth.write_allowed=false`、`auth.mode="anonymous"`，且不写 `Set-Cookie`。网关登录态消失、切换用户或身份与当前会话 uid 不一致时，旧会话立即作废，不再续用。
+- 直连端口默认只读：本机管理员口令登录改为默认关闭，仅当显式设置环境变量 `ZJH_ALLOW_LOCAL_ADMIN=1` 时启用（未启用时 `POST /api/auth/login` 返回 `403` 并提示从飞牛桌面打开应用）；`GET /api/health` 与 `GET /api/auth/status` 返回 `local_admin_enabled` 供界面区分部署形态。启用后仍要求口令登录成功且为管理员身份，`hmac.compare_digest` 比对、连续失败 5 次锁定 60 秒。
+- 前端身份权限条与前置拦截：数据来源弹层新增 `#srcAuth`，按 `gateway` / `signed_in` / `local_admin_enabled` 展示「管理员 / 普通用户」、当前身份与身份来源（「飞牛账号登录（统一网关）」「本机管理员口令登录」「未登录」「直连端口 · 默认只读」）；直连且未启用本机口令登录时提示「请登录飞牛后从飞牛桌面打开本应用，由飞牛账号身份授权」且不显示口令框；`syncData()` / `resetData()` 在发请求前校验 `write_allowed`，权限不足直接提示「权限不足：数据更新与恢复仅限飞牛管理员账号」而不发出请求，服务端仍独立校验。
+
+### 修复
+
+- 补齐 `GET /api/auth/status` 的 GET 路由（`do_GET` 中缺失，联调时身份条首次刷新返回 404，身份条误显示为未登录），已接入 `_api_auth_status()`，实测返回 200。
+
+### 变更
+
+- 移动端身份条排布：`@media (max-width:819px)` 下 `#srcAuth`（`.dsrc-auth`）改为紧凑流式，标签与身份占一行、说明文字单独成行，消除窄屏文字挤压与遮挡。
+- `manifest` 的 `desc` 改为说明「数据更新与还原仅限飞牛管理员账号、身份来自飞牛统一登录态、未登录不建立会话、直连端口默认只读」；`version` 递增为 `1.2.5`，`server/idgen.py` 的 `_PKG_VERSION_FALLBACK` 同步为 `1.2.5`；生成算法、校验位规则、内置数据、接口只读字段与包内 `vendor` Pillow 均无变更，1.2.3 可直接覆盖升级。
+- `previews/` 9 张预览图按 1.2.5 界面全部重拍（750 × 1624 PNG，63 KB – 117 KB）：`preview_7_update.png` 含新增的身份权限条（未登录 · 直连端口默认只读 · 恢复按钮置灰），`preview_9_checkupdate.png` 为检查更新结果弹窗；`fnpack.json` 的 `preview_urls` 路径不变。
+- 接入飞牛统一网关（微应用）：`src/ui/config` 在 `.url.zjhsql.url` 内新增 `gatewayPrefix = "/app/zjhsql"`、`gatewaySocket = "app.sock"`、`url = "/app/zjhsql"`、`allUsers = true`（字段位于 `.url` 条目内，fnpack 1.3.4 校验通过；顶层放裸字段会导致 `cannot unmarshal string into map[string]trimpack.UiApp` 打包失败）。`src/cmd/main` 导出 `GATEWAY_PREFIX="${TRIM_GATEWAY_PREFIX:-/app/zjhsql}"`、`SOCKET_PATH="${TRIM_APPDEST}/app.sock"`，启动后 `cd` 到 `${TRIM_APPDEST}` 并监听 `app.sock`（权限 0666），TCP 端口 23180 继续保留供局域网直连。
+- 网关前缀路径处理：`server/server.py` 新增 `_raw_path()` / `_raw_query()` / `_ensure_trailing_slash()`，访问 `/app/zjhsql`（缺尾斜杠）时 `301` 跳转到 `/app/zjhsql/` 并保留查询串，避免页面内相对资源路径错位；`_strip_prefix()` 收紧为仅 `path == PREFIX` 或以 `PREFIX + "/"` 开头才剥离，`/app/zjhsqlxxx` 之类的相似路径不再被误剥（返回 404），百分号编码路径（如 `/%61pi/health`）仍可正确剥离。
+- 前端 API 基路径：`server/server.py` 新增 `_inject_base()`，返回 HTML 时向 `<head>` 注入 `window.ZJS_BASE`（网关为 `/app/zjhsql/`，直连为 `/`）；`www/index.html` 的 `apiPath()` 优先使用该注入值，无注入时回退 `location.pathname` 目录，修复经网关入口（页面地址 `/app/zjhsql`）时请求错发到 `/app/api/...` 的问题。
+- 网关来源的 CSRF 判定：网关会把外部域名改写为内部 `Host`，`Origin` 主机名常与 `Host` 不一致，同源严格比对会误拦管理员写操作。现改为——请求带可信网关身份时不再硬性比对 `Origin` 主机（身份由网关注入且不可伪造，跨站伪造改由 `X-ZJS-Token` 自定义头 + CORS 预检兜底：本服务不返回 `Access-Control-Allow-*`，跨站携带自定义头会在预检阶段被浏览器拦下），并写 `audit: gateway origin ... 与 Host 不一致，改用令牌校验` 审计；直连模式（含本机管理员口令登录）仍保留严格同源校验，跨站写操作继续 `403`。
+- `src/manifest` 的 `desc` 补充「桌面入口经飞牛统一网关（最低要求 fnOS 1.1.3100），端口 23180 仅供局域网直连且默认只读」。
+
+### 验证
+
+- 后端鉴权专项 41 项全通过（`temp/test_auth_125.py`，默认部署与本机口令兼容模式两组真实 HTTP 服务 + 网关注入身份逻辑单测）：默认部署下 `/api/session` 返回空令牌、无 `Set-Cookie`、`signed_in=false`、`write_allowed=false`、`mode=anonymous`；未登录调用 `/api/update/sync`、`/api/data/reset` 均 `401`；TCP 直连伪造 `X-Trim-*` 头仍 `401`；未启用本机口令登录时 `/api/auth/login` 返回 `403`；`/api/health` 返回 `local_admin_enabled=false`、`pkg_version=1.2.5`；只读生成接口与界面不受影响；显式启用 `ZJH_ALLOW_LOCAL_ADMIN=1` 后，未登录仍不可写，错误口令 `403`、正确口令登录后可写且下发 `zjs_sid`，2 秒内二次写 `429`，退出后 `401`；网关身份侧验证管理员 `write_allowed=true`、普通用户 `false`、普通用户无会话 `401`、普通用户持会话写 `403`、跨用户复用会话 `401`、网关身份消失后旧会话作废。
+- 界面冒烟 44 项全通过（`temp/smoke_auth_ui125.py`，Playwright，桌面 1440×900 与移动 390×844 各跑默认只读、本机口令两组）：默认部署身份条显示「普通用户 / 未登录用户 / 直连端口 · 默认只读 / 请登录飞牛后从飞牛桌面打开本应用」，无口令框与登录按钮，点「立即联网更新」「恢复内置数据」均被前端拦截且服务端日志无写请求；本机口令模式下未登录仍不可写、错误口令提示「管理员口令不正确」、登录后变管理员并隐藏口令框、可执行数据恢复（服务端 200）、退出后恢复普通用户；两组均 `overflow=0`、无 JS 报错。
+- 网关接入专项 35 项全通过（`temp/test_gateway_125.py`）：带前缀服务（`GATEWAY_PREFIX=/app/zjhsql`）下 `/api/health`、`/api/districts`、`/api/session`、静态资源与 `/api/health` 直连兼容均 200；页面注入 `window.ZJS_BASE="/app/zjhsql/";` 且结构完整；`/app/zjhsql` 返回 `301 → /app/zjhsql/`、带查询串时保留 `?x=1`；相似前缀 `/app/zjhsqlx/api/health` 为 404；编码路径 `/%61pi/health` 为 200；静态目录穿越 `/../server/server.py` 为 404；前缀下未登录写操作 `401`。直连服务下 `window.ZJS_BASE="/"`、根路径无 `301`。配置项校验：`ui/config` 四个网关字段齐全、顶层无裸字符串（fnpack 1.3.4 兼容）、`manifest` 版本 1.2.5 且说明含网关入口、前端无写死绝对 API 路径。网关身份 + `Origin` 主机名不一致时管理员可写（靠令牌）、普通用户 `403`、直连伪造网关身份 `401`、直连管理员跨站写 `403`。
+
+- fnOS 实机安装验证：通过。1.2.4 与 1.2.5 签名包均已在 fnOS 实机完成覆盖安装验证，系统签名校验正常，应用中心页面正常打开，身份权限条显示与数据更新 / 恢复的权限判定符合预期，号码生成、证件照、数据更新与检查更新等功能无异常。（1.2.4 因 `os_min_version` 声明不合规未上架，由本版取代。）
+
+### 审核整改
+
+- 提高最低系统版本声明：`manifest.os_min_version` 由 `0.0.1` 提升为 `1.1.3100`（统一网关最低系统版本要求），`manifest.desc` 标注「桌面入口经飞牛统一网关（最低要求 fnOS 1.1.3100）」；功能与界面无变更。此前 `desc` 仅写「需 fnOS ≥ 1.2.0401」而 manifest 仍为 `0.0.1`，本次改为如实声明；`version` 递增为 `1.2.5`，`server/idgen.py` 的 `_PKG_VERSION_FALLBACK` 同步为 `1.2.5`。
+
 ## [1.2.3] - 2026-12-21
 
 ### 新增

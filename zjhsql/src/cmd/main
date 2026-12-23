@@ -66,13 +66,18 @@ start_process() {
         return 1
     fi
 
+    # 飞牛统一网关：经 Unix 域套接字转发并注入可信身份头（X-Trim-Userid/Username/Isadmin），
+    # 应用读取该身份做真实访问鉴权与管理员权限检查；TCP 端口保留为直连入口，写操作需管理员口令。
+    export GATEWAY_PREFIX="${TRIM_GATEWAY_PREFIX:-/app/zjhsql}"
+    export SOCKET_PATH="${TRIM_APPDEST}/app.sock"
+
     PY=$(find_python)
     if [ -z "${PY}" ]; then
         log_msg "ERROR: no python3 interpreter found on this system"
         return 1
     fi
 
-    log_msg "Starting ${PY} ${SERVER_PY} on port ${PORT}"
+    log_msg "Starting ${PY} ${SERVER_PY} on port ${PORT} (gateway ${GATEWAY_PREFIX} -> ${SOCKET_PATH})"
     export PORT
     export PYTHONIOENCODING=utf-8
     export PYTHONUNBUFFERED=1

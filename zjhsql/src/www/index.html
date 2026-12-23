@@ -129,6 +129,18 @@
   .dsrc .dsc-t1{color:#1F7A4D}
   .dsrc .dsc-t2{color:#2F6FD0}
   .dsrc .dsc-t3,.dsrc .dsc-t4{color:#B9770E}
+  .dsrc-auth{margin-top:14px;padding:10px 12px;border:1px solid #D8E0EC;border-radius:6px;
+    background:#F7FBFF;font-size:12px;line-height:20px;color:#1F2A38;display:flex;
+    align-items:center;gap:8px;flex-wrap:wrap}
+  .dsrc-auth .da-tag{display:inline-block;padding:0 6px;border-radius:3px;font-size:11px;
+    line-height:18px;background:#2F6FD0;color:#fff}
+  .dsrc-auth .da-tag.no{background:#8A99AB}
+  .dsrc-auth .da-btn{height:26px;min-width:0;padding:0 10px;border:0;border-radius:4px;
+    background:#2F6FD0;color:#fff;font-size:12px;cursor:pointer}
+  .dsrc-auth .da-btn.gray{background:#8A99AB}
+  .dsrc-auth input{height:26px;width:150px;padding:0 8px;border:1px solid #C7D4E4;
+    border-radius:4px;font-size:12px;box-sizing:border-box}
+  .dsrc-auth .da-hint{color:#6B7C90}
   #phBox{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
   #phBox figure{margin:0;text-align:center}
   #phBox img{height:210px;border:1px solid #D8E0EC;background:#F7FBFF}
@@ -262,6 +274,13 @@
     .dlg.dlg-src{padding:14px 14px 16px}
     .dlg.dlg-src h3{font-size:16px;margin-bottom:10px}
     .dsrc-p,.dsrc-l{font-size:13px;line-height:1.75}
+    /* 身份权限条：移动端纵向流式，标签/身份占一行，提示与口令控件各自成行 */
+    .dsrc-auth{padding:8px 10px;font-size:12px;line-height:1.6;gap:6px 8px}
+    .dsrc-auth>span{flex:0 1 auto;min-width:0}
+    .dsrc-auth .da-hint{flex:1 1 100%;font-size:11px;line-height:1.5}
+    .dsrc-auth input{flex:1 1 120px;width:auto;min-width:0;height:34px;font-size:13px}
+    .dsrc-auth .da-btn{flex:0 0 auto;height:34px;padding:0 14px;font-size:13px}
+    .dsrc-auth .da-tag{flex:0 0 auto}
     .dsrc{table-layout:auto;width:100%}
     .dsrc col{width:auto!important}
     .dsrc th,.dsrc td{padding:8px 6px;font-size:13px;line-height:1.55}
@@ -490,17 +509,24 @@ function esc(v){
   });
 }
 function apiPath(p){
-  var path = location.pathname || "/";
-  var base = path.replace(/[^/]*$/, "");
-  if (!base) base = "/";
+  /* 优先使用服务端注入的 JSON 前缀：页面经飞牛统一网关挂载在 /app/zjhsql/ 下，
+     直连端口则为 /，两种入口都能拼出正确地址 */
+  var base = window.ZJS_BASE;
+  if (!base) {
+    var path = location.pathname || "/";
+    base = path.replace(/[^/]*$/, "");
+    if (!base) base = "/";
+  }
   if (base.charAt(base.length - 1) !== "/") base += "/";
   return base + "api/" + p;
 }
 function getJson(p){
   return fetch(apiPath(p), {cache: "no-store", credentials: "same-origin"}).then(function(r){ return r.json(); });
 }
-/* 写操作需要身份令牌：GET api/session 下发会话 Cookie 与令牌，二者同时提交 */
-var zjsToken = null, zjsTokenWait = null;
+/* 写操作需要真实身份：GET api/session 下发会话 Cookie 与令牌，二者同时提交；
+   身份来自飞牛统一网关注入的登录态（X-Trim-* 头）；直连端口默认只读，
+   仅在显式启用 ZJH_ALLOW_LOCAL_ADMIN 时才允许用本机管理员口令登录 */
+var zjsToken = null, zjsTokenWait = null, zjsAuth = null;
 function fetchToken(force){
   if (!force && zjsToken) return Promise.resolve(zjsToken);
   if (!force && zjsTokenWait) return zjsTokenWait;
@@ -508,12 +534,14 @@ function fetchToken(force){
     .then(function(r){ return r.json(); })
     .then(function(d){
       zjsToken = (d && d.token) || null;
+      zjsAuth = (d && d.auth) || null;
       zjsTokenWait = null;
       return zjsToken;
     })
     .catch(function(err){
       zjsTokenWait = null;
       zjsToken = null;
+      zjsAuth = null;
       throw err;
     });
   return zjsTokenWait;
@@ -530,8 +558,8 @@ function postJson(p, body){
   return fetchToken(false).then(function(tk){
     return sendPost(p, body, tk);
   }).then(function(r){
-    if (r.status === 401 || r.status === 403) {
-      /* 会话过期或令牌失效：重新建立会话后重试一次 */
+    if (r.status === 401) {
+      /* 会话过期或令牌失效：重新建立会话后重试一次（403 为权限不足，不重试） */
       return fetchToken(true).then(function(tk){
         return sendPost(p, body, tk);
       }).then(function(r2){ return r2.json(); });
@@ -1011,27 +1039,45 @@ function syncData(btn){
   /* 连点保护：请求未回前、以及冷却期内不重复下发 */
   if (btn.disabled || inCool("src-sync")) return;
   btn.disabled = true; btn.textContent = "更新中…"; cool("src-sync", 1200);
-  postJson("update/sync", {}).then(function(r){
-    if (!r || !r.ok) throw new Error((r && r.error) || "更新失败");
-    toast("数据更新完成，已重新载入");
-    return reloadMeta();
-  }).catch(function(e){ toast((e && e.message) || "更新失败", true); })
+  (zjsAuth ? Promise.resolve(zjsAuth) : refreshAuth())
+    .then(function(a){
+      if (!(a && a.write_allowed)) {
+        toast("权限不足：数据更新与恢复仅限飞牛管理员账号", true);
+        var p = $("#srcAuthPwd"); if (p) p.focus();
+        return null;
+      }
+      return postJson("update/sync", {}).then(function(r){
+        if (!r || !r.ok) throw new Error((r && r.error) || "更新失败");
+        toast("数据更新完成，已重新载入");
+        return reloadMeta();
+      });
+    })
+    .catch(function(e){ toast((e && e.message) || "更新失败", true); })
     .then(function(){
       btn.disabled = false; btn.textContent = "立即联网更新"; cool("src-sync", 1200);
-      if (srcDlgAlive()) renderSources();   /* 弹层已关闭时不再改写正文 */
+      if (srcDlgAlive()) { renderSources(); renderAuthBar(); }   /* 弹层已关闭时不再改写正文 */
     });
 }
 function resetData(btn){
   if (btn.disabled || inCool("src-reset")) return;
   btn.disabled = true; btn.textContent = "恢复中…"; cool("src-reset", 1200);
-  postJson("data/reset", {}).then(function(r){
-    if (!r || !r.ok) throw new Error((r && r.error) || "恢复失败");
-    toast("已恢复内置数据");
-    return reloadMeta();
-  }).catch(function(e){ toast((e && e.message) || "恢复失败", true); })
+  (zjsAuth ? Promise.resolve(zjsAuth) : refreshAuth())
+    .then(function(a){
+      if (!(a && a.write_allowed)) {
+        toast("权限不足：数据更新与恢复仅限飞牛管理员账号", true);
+        var p = $("#srcAuthPwd"); if (p) p.focus();
+        return null;
+      }
+      return postJson("data/reset", {}).then(function(r){
+        if (!r || !r.ok) throw new Error((r && r.error) || "恢复失败");
+        toast("已恢复内置数据");
+        return reloadMeta();
+      });
+    })
+    .catch(function(e){ toast((e && e.message) || "恢复失败", true); })
     .then(function(){
       btn.disabled = false; btn.textContent = "恢复内置数据"; cool("src-reset", 1200);
-      if (srcDlgAlive()) renderSources();
+      if (srcDlgAlive()) { renderSources(); renderAuthBar(); }
     });
 }
 function renderSources(){
@@ -1052,10 +1098,79 @@ function renderSources(){
         '<td><span class="' + (TIER_CLASS[r.tier] || "") + '">' + esc(r.tier_text || "") +
         "</span></td><td>" + esc(r.count || "") + "</td><td>" + esc(r.version || "") +
         "</td></tr>";
-    }).join("") + "</tbody></table>";
+    }).join("") + "</tbody></table>" +
+    '<div class="dsrc-auth" id="srcAuth"></div>';
   $all(".dsc-link", body).forEach(function(el){
     el.addEventListener("click", function(){ copyText(el.getAttribute("data-url") || "", "来源链接"); });
   });
+  renderAuthBar();
+}
+/* ---------------- 身份与权限：数据更新 / 恢复仅限管理员账号 ---------------- */
+function authWriteAllowed(){
+  return !!(zjsAuth && zjsAuth.write_allowed);
+}
+function renderAuthBar(){
+  var box = $("#srcAuth");
+  if (!box) return;
+  var a = zjsAuth || {};
+  var admin = !!a.is_admin;
+  var mode = a.gateway ? "飞牛账号登录（统一网关）"
+    : (a.local_admin_enabled ? (a.signed_in ? "本机管理员口令登录" : "未登录")
+                             : "直连端口 · 默认只读");
+  var html = '<span class="da-tag' + (admin ? "" : " no") + '">' +
+    (admin ? "管理员" : "普通用户") + "</span>" +
+    "<span>当前身份：" + (a.user ? esc(a.user) : "未登录用户") + "</span>" +
+    '<span class="da-hint">' + esc(mode) + " · 数据更新与恢复仅限管理员账号</span>";
+  if (admin && a.gateway) {
+    html += '<span class="da-hint">权限来自飞牛账号角色</span>';
+  } else if (admin) {
+    html += '<button class="da-btn gray" id="srcAuthLogout">退出管理员</button>';
+  } else if (a.gateway) {
+    html += '<span class="da-hint">请使用飞牛管理员账号登录后再操作</span>';
+  } else if (a.local_admin_enabled) {
+    html += '<input type="password" id="srcAuthPwd" placeholder="管理员口令" autocomplete="off">' +
+      '<button class="da-btn" id="srcAuthLogin">登录</button>' +
+      '<span class="da-hint">口令由安装时自动生成，见应用日志</span>';
+  } else {
+    html += '<span class="da-hint">请登录飞牛后从飞牛桌面打开本应用，由飞牛账号身份授权</span>';
+  }
+  box.innerHTML = html;
+  var login = $("#srcAuthLogin");
+  if (login) login.addEventListener("click", adminLogin);
+  var logout = $("#srcAuthLogout");
+  if (logout) logout.addEventListener("click", adminLogout);
+  var pwd = $("#srcAuthPwd");
+  if (pwd) pwd.addEventListener("keydown", function(e){ if (e.key === "Enter") adminLogin(); });
+}
+function refreshAuth(){
+  return getJson("auth/status").then(function(d){
+    if (d && d.auth) zjsAuth = d.auth;
+    renderAuthBar();
+    return zjsAuth;
+  }).catch(function(){ renderAuthBar(); return zjsAuth; });
+}
+function adminLogin(){
+  var inp = $("#srcAuthPwd");
+  var val = (inp && inp.value ? inp.value : "").trim();
+  if (!val) { toast("请输入管理员口令", true); if (inp) inp.focus(); return; }
+  sendPost("auth/login", {token: val}, "").then(function(r){ return r.json(); })
+    .then(function(j){
+      if (!j || !j.ok) throw new Error((j && j.error) || "登录失败");
+      zjsToken = j.token || zjsToken;
+      zjsAuth = j.auth || zjsAuth;
+      toast("已获得管理员权限");
+      renderAuthBar();
+    })
+    .catch(function(e){ toast((e && e.message) || "登录失败", true); });
+}
+function adminLogout(){
+  sendPost("auth/logout", {}, zjsToken || "").then(function(r){ return r.json(); })
+    .then(function(){
+      zjsToken = null; zjsAuth = null;
+      toast("已退出管理员");
+      return refreshAuth();
+    })
+    .catch(function(){ toast("退出失败", true); });
 }
 function srcFootActions(){
   var foot = $("#dlg .foot"), close = $("#dlgClose");
@@ -1078,6 +1193,7 @@ function openSrcDlg(){
   d.style.minHeight = "0px";
   renderSources();
   srcFootActions();
+  refreshAuth();   /* 打开时同步当前登录身份与写权限 */
   requestAnimationFrame(function(){
     d.style.top = Math.max(36, Math.round((706 - d.offsetHeight) / 2)) + "px";
   });
