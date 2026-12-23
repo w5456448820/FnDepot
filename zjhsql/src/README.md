@@ -36,7 +36,7 @@ src/
 ├── config/               # privilege、resource 资源声明
 ├── wizard/install        # 安装向导页
 ├── ui/config             # 飞牛桌面入口（type=iframe，在桌面窗口内打开）
-├── www/                  # 前端页面（index.html 为唯一正式页面，_probe.html 为调试探针页）
+├── www/                  # 前端页面（仅 index.html 与图标，调试探针页已移出到 ../devtools/）
 ├── server/
 │   ├── server.py         # HTTP 服务与路由（默认端口 23180）
 │   ├── idgen.py          # 号码生成与校验位算法（GB 32100 / GB 11643 / ISO 7064 / Luhn）

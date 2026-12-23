@@ -18,6 +18,9 @@
      保存在 $TRIM_PKGVAR/admin.token，同时写入应用日志）登录换取管理员会话，
      供无网关环境调试与应急使用。
   3) 另叠加「同源校验（CSRF）+ 会话 Cookie 与令牌双提交 + 写频率限制 + 审计日志」。
+  4) 只读生成接口（POST /api/generate、POST /api/photo）是纯 CPU 计算，另叠加按
+     调用方的令牌桶限流，避免被脚本连续请求占满算力；该限流与写操作的
+     WRITE_MIN_INTERVAL 最小间隔策略相互独立，互不影响。
 """
 import hmac
 import ipaddress
@@ -126,6 +129,52 @@ def _is_internal_ip(ip):
         addr = mapped
     nets = _INTERNAL_NETS_V4 if addr.version == 4 else _INTERNAL_NETS_V6
     return any(addr in net for net in nets)
+
+
+# ---------- 只读生成接口的令牌桶限流 ----------
+# POST /api/generate 与 POST /api/photo 只读、不需要登录，但是纯 CPU 计算；
+# 端口 23180 在局域网内可直连，被脚本连续请求时会占满 NAS 算力。这里按调用方
+# （网关转发时用飞牛用户 id，直连时用来源 IP）做令牌桶限流：
+#   · 默认每分钟 READ_RATE_PER_MIN 次、突发上限 READ_BURST 次；
+#   · 可用 ZJH_READ_RATE_PER_MIN / ZJH_READ_BURST 覆盖，便于压测与特殊部署；
+#   · 与写接口的最小间隔（WRITE_MIN_INTERVAL）完全解耦，不影响数据更新频率。
+def _env_positive_int(name, default):
+    try:
+        value = int(os.environ.get(name) or default)
+    except (TypeError, ValueError):
+        return default
+    return value if value > 0 else default
+
+
+READ_RATE_PER_MIN = _env_positive_int("ZJH_READ_RATE_PER_MIN", 60)
+READ_BURST = _env_positive_int("ZJH_READ_BURST", READ_RATE_PER_MIN)
+READ_BUCKET_MAX_KEYS = 2048      # 桶表上限，超过后清理长期空闲的来源，避免内存增长
+_READ_BUCKETS = {}               # key -> [剩余令牌, 最近一次补充时间]
+_READ_BUCKETS_LOCK = threading.Lock()
+
+
+def take_read_token(key):
+    """按调用方取一个只读接口令牌，返回 (是否放行, 建议重试秒数)。"""
+    rate = READ_RATE_PER_MIN / 60.0
+    key = (key or "").strip() or "-"
+    now = time.time()
+    with _READ_BUCKETS_LOCK:
+        bucket = _READ_BUCKETS.get(key)
+        if bucket is None:
+            if len(_READ_BUCKETS) >= READ_BUCKET_MAX_KEYS:
+                for old, val in list(_READ_BUCKETS.items()):
+                    if now - val[1] >= 600:
+                        _READ_BUCKETS.pop(old, None)
+            bucket = [float(READ_BURST), now]
+            _READ_BUCKETS[key] = bucket
+        else:
+            bucket[0] = min(float(READ_BURST), bucket[0] + (now - bucket[1]) * rate)
+            bucket[1] = now
+        if bucket[0] >= 1.0:
+            bucket[0] -= 1.0
+            return True, 0
+        wait = (1.0 - bucket[0]) / rate
+        return False, max(1, int(wait) + (0 if wait == int(wait) else 1))
 
 # ---------- 数据管理接口的身份验证与权限检查 ----------
 # 数据更新 / 数据恢复属于写操作，会覆盖或删除 $TRIM_PKGVAR/data 下的持久数据，
@@ -343,15 +392,19 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    def _json(self, obj, code=200):
+    def _json(self, obj, code=200, extra=None):
         self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"),
-                   MIME[".json"])
+                   MIME[".json"], extra)
 
     def _static(self, path):
         if path in ("/", ""):
             path = "/index.html"
         rel = path.lstrip("/")
         target = os.path.normpath(os.path.join(WWW, rel))
+        # 下划线 / 点号开头的资源视为调试与隐藏文件，一律不对外提供（_probe.html 等）
+        if os.path.basename(target).startswith(("_", ".")):
+            self._send(404, "Not Found".encode("utf-8"), "text/plain; charset=utf-8")
+            return
         if not target.startswith(os.path.normpath(WWW)) or not os.path.isfile(target):
             self._send(404, "Not Found".encode("utf-8"), "text/plain; charset=utf-8")
             return
@@ -468,6 +521,29 @@ class Handler(BaseHTTPRequestHandler):
                          % (action, who, self.address_string(), reason))
         sys.stdout.flush()
         self._json({"ok": False, "error": reason}, code)
+
+    def _read_rate_key(self):
+        """只读生成接口的限流键：网关转发时按飞牛用户 id，直连时按来源 IP。"""
+        ident = self._trim_identity()
+        if ident and ident.get("uid"):
+            return "uid:" + str(ident["uid"])
+        client_ip = self.client_address[0] if self.client_address else ""
+        return "ip:" + (client_ip or "-")
+
+    def _guard_read_rate(self, action):
+        """只读生成接口的频率限制：超出额度回 429 + Retry-After，并写审计日志。"""
+        key = self._read_rate_key()
+        allowed, retry = take_read_token(key)
+        if allowed:
+            return True
+        sys.stdout.write("audit: throttle %s by %s from %s (retry %ss)\n"
+                         % (action, key, self.address_string(), retry))
+        sys.stdout.flush()
+        self._json({"ok": False,
+                    "error": "请求过于频繁：生成接口每分钟最多 %d 次，请在 %d 秒后重试"
+                             % (READ_RATE_PER_MIN, retry)},
+                   429, {"Retry-After": str(retry)})
+        return False
 
     def _guard_write(self, action):
         """数据管理类（更新 / 恢复）接口的身份验证与权限检查。
@@ -818,6 +894,8 @@ class Handler(BaseHTTPRequestHandler):
         if photosvc is None:
             self._json({"ok": False, "error": "证件照模块不可用：%s" % _PHOTO_ERR}, 200)
             return
+        if not self._guard_read_rate("photo"):
+            return
         data = self._read_json()
         if data == "toobig":
             self._json({"ok": False, "error": "头像图片过大（上限 8MB）"}, 413)
@@ -836,6 +914,8 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"ok": True, "images": images, "info": info})
 
     def _api_generate(self):
+        if not self._guard_read_rate("generate"):
+            return
         data = self._read_json()
         if data == "toobig":
             self._json({"ok": False, "error": "请求体过大"}, 413)

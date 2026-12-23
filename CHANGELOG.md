@@ -2,6 +2,27 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 SemVer。
 
+## [1.2.6] - 2026-12-23
+
+### 安全加固
+
+- 只读生成接口限流（`POST /api/generate`、`POST /api/photo`）：两者均为纯 CPU 计算接口，此前 TCP 直连端口在局域网内可被脚本连续请求占用算力（实测 30 次请求 0.2 秒完成）。现按调用方做令牌桶限流——请求带可信网关身份时按 `uid` 计数、直连按来源 IP 计数，默认 60 次/分钟、突发额度与速率相同，超限返回 `429` 并带 `Retry-After` 响应头与「请求过于频繁（每分钟最多 N 次），请稍后再试」提示，同时写 `audit: throttle ...` 审计日志；该限流与写操作的 `WRITE_MIN_INTERVAL = 2.0` 秒间隔相互独立、互不影响。阈值可用环境变量 `ZJH_READ_RATE_PER_MIN`、`ZJH_READ_BURST` 覆盖；桶表最多保留 2048 个键，闲置 600 秒自动清理。
+- 调试探针页不再随包发布：`src/www/_probe.html` 移至开发目录 `zjhsql/devtools/_probe.html`（不参与打包），`_static()` 增加隐藏资源拦截——请求资源文件名以 `_` 或 `.` 开头时直接 `404`，防止日后再次误将调试文件放入静态目录；`GET /_probe.html` 由 1.2.5 的 `200` 变为 `404`。
+
+### 变更
+
+- `manifest` 的 `version` 递增为 `1.2.6`，`server/idgen.py` 的 `_PKG_VERSION_FALLBACK` 同步为 `1.2.6`；算法内核 `APP_VERSION` 仍为 `3.2.5`，`os_min_version` 保持 `1.1.3100`，生成算法、校验位规则、内置数据、界面与包内 `vendor` Pillow 均无变更，1.2.5 可直接覆盖升级。
+- `manifest` 的 `desc` 补充「生成接口（号码生成 / 证件照）只读且按来源限流（默认每分钟 60 次），防止被脚本连续请求占用算力」。
+- `previews/` 9 张预览图按 1.2.6 界面重拍（750 × 1624 PNG，63 KB – 117 KB，页头版本 `V1.2.6`），界面本身无变化。
+
+### 验证
+
+- 加固专项 29 项全通过（`temp/test_hardening_126.py`）：默认 60 次额度用尽后下一次 `429` 且响应带 `Retry-After`、按速率回补后恢复 `200`、突发额度可配置（`ZJH_READ_RATE_PER_MIN=3` 时第 4 次即 `429`）、限流期间 `GET /api/health` 不受影响、限流键按调用方隔离、桶表超限清理与审计日志写入均正常；`GET /_probe.html` 直连与带网关前缀访问均 `404`，`src/www` 不含探针页且 `devtools/_probe.html` 保留，打包脚本排除项仍在，静态服务对 `_` / `.` 开头文件返回 `404`。
+- 回归：鉴权专项 41 项、网关专项 35 项、界面冒烟 44 项（桌面 1440×900 与移动 390×844 各两组）全通过，1.2.5 的安全基线未被削弱。
+- 全面安全测试 127 项 0 失败（`temp/sec_full_126.py`：只读与伪造身份、本机口令登录与会话、网关身份链、前缀与目录穿越、加密与配置审计、审计与口令泄露、响应头与信息暴露、输入健壮性与资源限制、前端与发布包一致性、协议层与写入面）。剩余 6 条提示均为已知设计取舍，不构成发布阻塞：`Server` 头暴露版本指纹、无 `CSP`、无 `X-Frame-Options`（桌面 iframe 嵌入取舍）、未登录可读运行状态接口、首次生成的管理员口令明文写入应用日志、会话 Cookie 未设 `Secure`（HTTPS 由网关终止，建议网关侧补齐）。
+- 包体复核：`zjhsql-1.2.6-all.fpk` 大小 `21132208` 字节，SHA256 `0e963d4bc8fddacf293a2114bcdedebfbee699c73ae59269b21d8a1d858b5a87`，`manifest.checksum` 与 `app.tgz` MD5 一致，`META-INF` 16 项 `RSA-SHA256` 签名完整，包内 `www` 仅 `index.html` 与图标、无 `_probe.html`、无 `__pycache__`，`server/server.py`、`server/idgen.py` 与源码逐字节一致。
+- 实机验证：1.2.6 待 fnOS 实机覆盖安装验证（1.2.5、1.2.4 已通过）。
+
 ## [1.2.5] - 2026-12-23
 
 ### 安全修复
