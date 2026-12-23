@@ -224,9 +224,21 @@
           "os_min_version": "0.0.1",
           "packages": {
             "all": {
-              "download_url": "zjhsql/zjhsql-1.2.3-all.fpk",
+              "download_url": "zjhsql/history/zjhsql-1.2.3-all.fpk",
               "sha256": "1a513099a9f0b652b512a13c146d8f7aae46f7f1baffd8f3be22d3c40017db8a",
               "size": 21122999
+            }
+          }
+        },
+        "1.2.5": {
+          "changelog": "【审核整改】按飞牛开发者中心对 1.2.3 的驳回意见（数据管理读写操作未绑定真实用户登录身份），1.2.5 将数据更新与数据恢复绑定飞牛统一登录态并接入微应用网关。① 写操作鉴权重写：_guard_write() 先解析可信身份，无可信登录身份立即 401（提示需以飞牛管理员账号登录后从桌面打开），再校验来源、同源、会话、X-ZJS-Token 双提交、角色与写频率；普通账号写操作 403，放行与拒绝均写审计日志。② 唯一可信身份为飞牛统一网关（app.sock，Unix 域套接字）注入的 X-Trim-Userid / X-Trim-Username / X-Trim-Isadmin，TCP 直连伪造同名请求头一律视为未登录。③ 未登录不再下发会话与写令牌，/api/session 返回空 token、无 Set-Cookie；登录态消失或切换用户时旧会话立即作废。④ 直连端口 23180 默认只读，本机管理员口令登录改为显式 ZJH_ALLOW_LOCAL_ADMIN=1 才启用；界面新增身份权限条并在发请求前拦截无权操作。⑤ 网关接入：ui/config 在 .url.zjhsql.url 内配置 gatewayPrefix=/app/zjhsql、gatewaySocket=app.sock、allUsers=true，cmd/main 监听 ${TRIM_APPDEST}/app.sock（0666）；服务端新增前缀剥离收紧、缺尾斜杠 301 补斜杠、HTML 注入 window.ZJS_BASE 供前端计算 API 基路径；网关来源不再硬性比对 Origin 主机，改由自定义令牌头 + CORS 预检兜底，直连模式保留严格同源校验。验证：鉴权专项 41 项、界面冒烟 44 项（桌面 1440×900 与移动 390×844 各两组）、网关接入专项 35 项，共 120 项全部通过；包结构、manifest checksum 与 app.tgz MD5 一致、META-INF 16 项签名校验通过、包内文件与源码一致。1.2.3 可直接覆盖升级。⑥ 审核整改（最低系统版本）：`manifest.os_min_version` 由 `0.0.1` 提升为 `1.1.3100`，按飞牛统一网关接入要求声明最低系统版本，`manifest.desc` 同步标注「桌面入口经飞牛统一网关（最低要求 fnOS 1.1.3100）」；此前仅在说明中建议 `fnOS ≥ 1.2.0401` 而未在 manifest 声明，本次改为如实声明。功能、界面、接口与包内代码均无变更。",
+          "updated_at": "2026-12-23T08:58:26+08:00",
+          "os_min_version": "1.1.3100",
+          "packages": {
+            "all": {
+              "download_url": "zjhsql/history/zjhsql-1.2.5-all.fpk",
+              "sha256": "b837b0f4f55d2bf796d3d372f7bd0bb83785b071e167ef15655373a6aad7e893",
+              "size": 21130693
             }
           }
         },
@@ -239,18 +251,6 @@
               "download_url": "zjhsql/zjhsql-1.2.6-all.fpk",
               "sha256": "0e963d4bc8fddacf293a2114bcdedebfbee699c73ae59269b21d8a1d858b5a87",
               "size": 21132208
-            }
-          }
-        },
-        "1.2.5": {
-          "changelog": "【审核整改】按飞牛开发者中心对 1.2.3 的驳回意见（数据管理读写操作未绑定真实用户登录身份），1.2.5 将数据更新与数据恢复绑定飞牛统一登录态并接入微应用网关。① 写操作鉴权重写：_guard_write() 先解析可信身份，无可信登录身份立即 401（提示需以飞牛管理员账号登录后从桌面打开），再校验来源、同源、会话、X-ZJS-Token 双提交、角色与写频率；普通账号写操作 403，放行与拒绝均写审计日志。② 唯一可信身份为飞牛统一网关（app.sock，Unix 域套接字）注入的 X-Trim-Userid / X-Trim-Username / X-Trim-Isadmin，TCP 直连伪造同名请求头一律视为未登录。③ 未登录不再下发会话与写令牌，/api/session 返回空 token、无 Set-Cookie；登录态消失或切换用户时旧会话立即作废。④ 直连端口 23180 默认只读，本机管理员口令登录改为显式 ZJH_ALLOW_LOCAL_ADMIN=1 才启用；界面新增身份权限条并在发请求前拦截无权操作。⑤ 网关接入：ui/config 在 .url.zjhsql.url 内配置 gatewayPrefix=/app/zjhsql、gatewaySocket=app.sock、allUsers=true，cmd/main 监听 ${TRIM_APPDEST}/app.sock（0666）；服务端新增前缀剥离收紧、缺尾斜杠 301 补斜杠、HTML 注入 window.ZJS_BASE 供前端计算 API 基路径；网关来源不再硬性比对 Origin 主机，改由自定义令牌头 + CORS 预检兜底，直连模式保留严格同源校验。验证：鉴权专项 41 项、界面冒烟 44 项（桌面 1440×900 与移动 390×844 各两组）、网关接入专项 35 项，共 120 项全部通过；包结构、manifest checksum 与 app.tgz MD5 一致、META-INF 16 项签名校验通过、包内文件与源码一致。1.2.3 可直接覆盖升级。⑥ 审核整改（最低系统版本）：`manifest.os_min_version` 由 `0.0.1` 提升为 `1.1.3100`，按飞牛统一网关接入要求声明最低系统版本，`manifest.desc` 同步标注「桌面入口经飞牛统一网关（最低要求 fnOS 1.1.3100）」；此前仅在说明中建议 `fnOS ≥ 1.2.0401` 而未在 manifest 声明，本次改为如实声明。功能、界面、接口与包内代码均无变更。",
-          "updated_at": "2026-12-23T08:58:26+08:00",
-          "os_min_version": "1.1.3100",
-          "packages": {
-            "all": {
-              "download_url": "zjhsql/zjhsql-1.2.5-all.fpk",
-              "sha256": "b837b0f4f55d2bf796d3d372f7bd0bb83785b071e167ef15655373a6aad7e893",
-              "size": 21130693
             }
           }
         }
