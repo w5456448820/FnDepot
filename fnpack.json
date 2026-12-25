@@ -255,6 +255,40 @@
           }
         }
       }
+    },
+    "HFish": {
+      "display_name": "HFish 蜜罐",
+      "desc": "微步在线 HFish 威胁情报蜜罐集群管理系统（3.3.6）的 fnOS 打包版本，安装包内置 x86_64 与 ARM64 原生程序，安装时按设备架构自动选择。Web 管理台走 HTTPS 4433，节点通信使用 4434；默认账号 admin / HFish2021，首次登录后请立即修改。以 root 运行以满足蜜罐监听 1024 以下端口的需要，运行数据保存在 /var/apps/HFish/var/hfish 并软链接到 /usr/share/hfish。不接入飞牛统一网关，桌面入口与浏览器访问均为 HTTPS 4433 直连。仅限自有网络或已获授权的防护与安全测试场景使用。",
+      "platform": [
+        "all"
+      ],
+      "categories": [
+        "系统工具"
+      ],
+      "icon_url": "HFish/icon.png",
+      "readme_url": "HFish/README.md",
+      "maintainer": "w5456448820",
+      "maintainer_url": "https://github.com/w5456448820",
+      "distributor": "w5456448820",
+      "distributor_url": "https://github.com/w5456448820",
+      "run_as": "root",
+      "install_type": "",
+      "is_docker": false,
+      "service_port": "4433",
+      "releases": {
+        "1.0.0": {
+          "changelog": "首个版本：双架构合一包（x86_64 与 ARM64 均为 HFish 3.3.6 官方原版程序，安装时按 uname -m 自动部署）；Web 管理台 HTTPS 4433、节点通信 4434，桌面入口为 HTTPS 直连；以 root 运行，运行数据位于 /var/apps/HFish/var/hfish 并软链接到 /usr/share/hfish，卸载仅移除软链接。不接入飞牛统一网关：包内无 gateway.py / gateway_watchdog.sh，cmd/main 无网关启停逻辑，ui/config 无 gatewayPrefix / gatewaySocket，manifest 无 install_dep_apps，os_min_version 为 0.0.1，不再要求 fnOS 1.1.3100。",
+          "updated_at": "2026-12-25T16:46:53+08:00",
+          "os_min_version": "0.0.1",
+          "packages": {
+            "all": {
+              "download_url": "https://github.com/w5456448820/FnDepot/releases/download/v1.0.0/HFish_1.0.0.fpk",
+              "sha256": "175edc7ab1ddc6a3ab4fb0adf2764508907fc2b31d4e3f4c220f8c80c109c223",
+              "size": 246799410
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -2,6 +2,30 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 SemVer。
 
+本仓库含多个应用，版本条目标题形如 `[<应用标识> <版本>]`；`[1.2.6]` 及更早的条目均属应用 `zjhsql`。
+
+## [HFish 1.0.0] - 2026-12-25
+
+### 新增
+
+- 应用 `HFish`（HFish 蜜罐）首次发布：把微步在线 HFish 威胁情报蜜罐集群管理系统 3.3.6 打包为飞牛 fnOS 应用，双架构合一包——`x86_64` 与 `ARM64` 均为 HFish 3.3.6 官方原版程序，安装时按 `uname -m` 自动部署对应架构。
+- Web 管理台走 HTTPS 4433，节点通信使用 4434；桌面入口与浏览器访问均为 HTTPS 4433 直连。
+- 以 `root` 运行以满足蜜罐监听 1024 以下端口的需要；运行数据保存在 `/var/apps/HFish/var/hfish` 并软链接到 `/usr/share/hfish`，卸载仅移除软链接，不删除 NAS 其他数据。
+- `fnpack.json` 新增 `apps.HFish` 条目（`platform` 为 `all`、`categories` 为 `系统工具`、`run_as` 为 `root`、`service_port` 为 `4433`），版本 `1.0.0` 登记 `packages.all`，`download_url` 指向 GitHub Release 资产 `https://github.com/w5456448820/FnDepot/releases/download/v1.0.0/HFish_1.0.0.fpk`；仓库新增 `HFish/README.md` 与 `HFish/icon.png`。
+- README 应用总表新增 HFish 一行；「安装包存放位置」补充大体积例外——单个 FPK 超过 GitHub 100 MB 单文件限制时以 Release 资产发布、`download_url` 用绝对地址、仓库内只留元数据与图标。
+
+### 不接入飞牛统一网关
+
+- 包内不含 `gateway.py`、`gateway_watchdog.sh`；`cmd/main` 移除 `GATEWAY_*` 变量、`find_python` / `start_gateway` / `stop_gateway` / `start_watchdog` / `stop_watchdog` 与 `gateway-ensure` 分支；`cmd/uninstall_callback` 移除网关进程清理与 `app.sock` 处理；`app/ui/config` 移除 `gatewayPrefix` / `gatewaySocket`，恢复 `protocol=https`、`url=/web/`、`port=4433`；`manifest` 移除 `install_dep_apps=python312`，`os_min_version` 由 `1.1.3100` 改为 `0.0.1`；`wizard/install` 移除统一网关与 python312 依赖说明。
+
+### 验证
+
+- 包体：`HFish_1.0.0.fpk` 大小 `246799410` 字节，SHA256 `175edc7ab1ddc6a3ab4fb0adf2764508907fc2b31d4e3f4c220f8c80c109c223`，MD5 `206824384816819ACF3C42EF2B345A96`。
+- 结构：顶层 19 个文件（共 23 个 tar 条目），含 `app.tgz`、`cmd/*`（9 个回调脚本）、`config/{privilege, resource}`、`ICON.PNG`、`ICON_256.PNG`、`manifest`、`wizard/install`、`META-INF/{checksums.json, developer.crt, signature.json}`；`manifest.checksum` 为 `8da767944d83547e7b261041610f4cc7`，与包内 `app.tgz`（`247688933` 字节）的 MD5 一致；签名算法 `RSA-SHA256`，`META-INF/developer.crt` 与上传证书字节一致（SHA256 `7634a2937b7b460162d9cc03919f8e5cb357e1b4b4c391ee6c70df3aa4e4a70e`）。
+- 内容：`app.tgz` 顶层为 `arm`、`config`、`ui`、`x86`，无 `gateway.py` / `gateway_watchdog.sh`；`ui/config` 为 `https` / `4433` / `/web/` / `allUsers=true`；`manifest` 无 `install_dep_apps`，`os_min_version=0.0.1`。
+- 脚本：`cmd/main`、`cmd/uninstall_callback`、`cmd/install_callback`、`cmd/upgrade_callback` 均通过 `bash -n` 语法检查，`cmd/main` 内无 gateway / socket / python 残留引用。
+- 未完成：尚未在 fnOS 实机执行安装验证，实机端口占用（22 / 80 / 443 等）与升级、卸载路径以实机结果为准。
+
 ## [1.2.6] - 2026-12-23
 
 ### 安全加固
