@@ -54,26 +54,7 @@
     │   ├── preview_7_update.png          # 数据来源与联网更新（750×1624）
     │   ├── preview_8_about.png           # 关于弹窗（750×1624）
     │   └── preview_9_checkupdate.png     # 检查更新弹窗（750×1624）
-    ├── history/                      # 历史版本归档
-    │   ├── zjhsql-1.2.5-all.fpk
-    │   ├── zjhsql-1.2.3-all.fpk
-    │   ├── zjhsql-1.2.2-all.fpk
-    │   ├── zjhsql-1.2.0-all.fpk
-    │   ├── zjhsql-1.1.9-all.fpk
-    │   ├── zjhsql-1.1.8-all.fpk
-    │   ├── zjhsql-1.1.7-all.fpk
-    │   ├── zjhsql-1.1.6-all.fpk
-    │   ├── zjhsql-1.1.5-all.fpk
-    │   ├── zjhsql-1.1.4-all.fpk
-    │   ├── zjhsql-1.1.3-all.fpk
-    │   ├── zjhsql-1.1.2-all.fpk
-    │   ├── zjhsql-1.1.1-all.fpk
-    │   ├── zjhsql-1.1.0-all.fpk
-    │   ├── zjhsql-1.0.2-all.fpk
-    │   ├── zjhsql-1.0.1-all.fpk
-    │   ├── zjhsql-1.0.0-all.fpk
-    │   ├── zjhsql-1.0.0-x86.fpk      # 合并前 x86 单包（仅存档，未在 releases 登记）
-    │   └── zjhsql-1.0.0-arm.fpk      # 合并前 arm 单包（仅存档，未在 releases 登记）
+    ├── history/                      # 历史版本归档（版本明细见 zjhsql/README.md）
     └── src/                          # 打包源码（飞牛 FPK 工程，见 src/README.md）
         ├── manifest
         ├── cmd/  config/  wizard/  ui/  www/
