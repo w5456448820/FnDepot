@@ -15,10 +15,10 @@
 
 ## 应用列表
 
-| 应用 | 应用标识 | 最新版本 | 架构 | 服务端口 | 源码 | 测试状态 | 详情 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 证件号生成器 | `zjhsql` | 1.2.6 | all（x86_64 / aarch64 全功能） | 23180 | [id-number-generator](https://github.com/w5456448820/id-number-generator) | 当前版本 1.2.6 全部通过：包结构与签名（开发者证书签名、`checksums.json` 逐文件校验，`META-INF` 16 项 `RSA-SHA256`，`manifest.checksum` 与 `app.tgz` MD5 一致，包内 `server` / `www` 与源码一致，不含调试页与 `__pycache__`）；只读生成接口限流（号码生成与证件照按调用方令牌桶限流，默认 60 次/分钟，超限 `429` 并带 `Retry-After`，加固专项 29 项通过）；调试探针页剥离（`_probe.html` 已移出 `src/www`，静态服务拒绝 `_` / `.` 开头的隐藏资源，`/_probe.html` 返回 `404`）；写权限鉴权（鉴权专项 41 项：无可信飞牛登录身份写操作 401、普通账号 403、TCP 直连伪造 `X-Trim-*` 无效、直连端口默认只读、显式启用本机口令后可写且 2 秒内二次写 429）；网关接入（网关专项 35 项：`/app/zjhsql` 前缀下 API 与静态资源正常、缺尾斜杠 301、相似前缀 404、目录穿越 404、`window.ZJS_BASE` 注入正确）；界面校验（冒烟 44 项：桌面 1440×900 与移动 390×844 各两组，身份权限条显示正确、未登录写操作被前端拦截且服务端无请求、`overflow=0`、无 JS 报错）；全面安全测试（127 项 0 失败，剩余 6 条提示为已知设计取舍）；功能（六类号码生成、证件照彩色 / 黑白、省市县三级联动、四类数据联网更新与恢复内置、检查更新、问题反馈）；最低系统版本 `manifest.os_min_version=1.1.3100`（统一网关要求）。1.2.6 已在 fnOS 实机完成覆盖安装验证（1.2.6、1.2.5、1.2.4 均实机验证通过，签名校验正常，应用中心页面正常打开）。历史版本的测试记录随对应版本记录于「版本历史」（见`zjhsql/README.md`） |
-| HFish 蜜罐 | `HFish` | 1.0.0 | all（x86_64 / aarch64，包内双架构原生程序） | 4433 | 未公开（微步在线 HFish 3.3.6 官方二进制打包，工程未公开） | 当前版本 1.0.0 结构校验通过：开发者证书签名（`META-INF` 含 `checksums.json`、`developer.crt`、`signature.json`，算法 `RSA-SHA256`，证书与上传证书字节一致）；`manifest.checksum` 与包内 `app.tgz` MD5 一致；`app.tgz` 顶层为 `arm` / `config` / `ui` / `x86`，不含统一网关文件；`cmd/main`、`cmd/uninstall_callback`、`cmd/install_callback`、`cmd/upgrade_callback` 通过 `bash -n` 语法检查；`ui/config` 为 HTTPS 4433 直连（无 `gatewayPrefix` / `gatewaySocket`）；`manifest` 无 `install_dep_apps`、`os_min_version=0.0.1`。尚未在 fnOS 实机完成安装验证 |
+| 应用 | 应用标识 | 最新版本 | 架构 | 服务端口 | 源码 | 详情 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 证件号生成器 | `zjhsql` | 1.2.6 | all（x86_64 / aarch64 全功能） | 23180 | [id-number-generator](https://github.com/w5456448820/id-number-generator) | [README](zjhsql/README.md) |
+| HFish 蜜罐 | `HFish` | 1.0.0 | all（x86_64 / aarch64，包内双架构原生程序） | 4433 | 未公开（微步在线 HFish 3.3.6 官方二进制打包，工程未公开） | [README](HFish/README.md) |
 
 - 应用源仓库（飞牛版本）：<https://github.com/w5456448820/FnDepot>。
 - 应用标识即 `appname`，需与安装包 `manifest` 中的 `appname` 完全一致（区分大小写）。
