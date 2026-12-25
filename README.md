@@ -62,6 +62,7 @@
         └── build/                    # build_fpk.py 打包脚本、check_elf_deps.py 依赖自检
 └── HFish/                            # 应用目录：HFish 蜜罐（安装包为 Release v1.0.0 资产）
     ├── README.md                  # 应用说明、版本历史、校验与构建方式
+    ├── HFish_1.0.0.fpk            # 最新版本安装包（GitHub Release v1.0.0 资产，246,799,410 B，不入库）
     └── icon.png                   # 应用图标（256 × 256 PNG）
 ```
 
